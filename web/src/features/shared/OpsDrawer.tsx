@@ -163,7 +163,7 @@ export function OpsDrawer({
 
   const apiEnabled = isApiMode();
   const actionsUrl = status?.github_actions_url || BRAND.defaultGithubActionsUrl;
-  const passRatePct = status ? status.total_fact_audit_pass_rate * 100 : 100;
+  const passRatePct = status ? status.total_fact_audit_pass_rate : 100;
 
   return (
     <AnimatePresence>
@@ -524,7 +524,7 @@ export function OpsDrawer({
                         <span>{run.articles_published} stories</span>
                         <span>{run.cards_published} cards</span>
                         <span className="text-emerald-400">
-                          {formatPct(run.fact_audit_pass_rate * 100, 0)} grounded
+                          {formatPct(run.fact_audit_pass_rate, 0)} grounded
                         </span>
                       </div>
 

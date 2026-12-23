@@ -249,7 +249,7 @@ export function StoriesIndexView() {
                           size="xs"
                           icon={<ShieldCheck className="h-3 w-3" />}
                         >
-                          {formatPct(article.fact_audit_pass_rate * 100, 0)}
+                          {formatPct(article.fact_audit_pass_rate, 0)}
                         </Badge>
                       </div>
                       <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">

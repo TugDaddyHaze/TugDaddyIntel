@@ -275,7 +275,7 @@ export function SwipeDeckArenaView() {
                 size="xs"
                 icon={<ShieldCheck className="h-3 w-3" />}
               >
-                {formatPct(activeCard.fact_audit.pass_rate * 100, 0)} Grounded
+                {formatPct(activeCard.fact_audit.pass_rate, 0)} Grounded
               </Badge>
             )}
           </div>

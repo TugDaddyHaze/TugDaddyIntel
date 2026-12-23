@@ -150,7 +150,7 @@ export function CommandCenterView() {
             </Badge>
             {data.latest_run && (
               <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                Grounded {formatPct(data.latest_run.fact_audit_pass_rate * 100, 0)}
+                Grounded {formatPct(data.latest_run.fact_audit_pass_rate, 0)}
               </span>
             )}
           </div>
@@ -318,7 +318,7 @@ export function CommandCenterView() {
                       size="xs"
                       icon={<ShieldCheck className="h-3 w-3" />}
                     >
-                      {formatPct(featured.fact_audit_pass_rate * 100, 0)} Grounded
+                      {formatPct(featured.fact_audit_pass_rate, 0)} Grounded
                     </Badge>
                   </div>
                   <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">

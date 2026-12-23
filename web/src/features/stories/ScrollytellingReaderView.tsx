@@ -227,7 +227,7 @@ export function ScrollytellingReaderView() {
 
   const activeStep = article.steps[activeStepIndex] ?? article.steps[0];
   const leagueMeta = SPORT_META[article.league_id];
-  const passRatePct = article.fact_audit.pass_rate * 100;
+  const passRatePct = article.fact_audit.pass_rate;
 
   return (
     <article className="space-y-8" data-testid="scrollytelling-reader">
