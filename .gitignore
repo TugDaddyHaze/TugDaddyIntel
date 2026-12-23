@@ -24,6 +24,7 @@ data/*.duckdb
 data/*.duckdb.wal
 data/*.duckdb.tmp
 data/parquet/
+web/public/data/
 .env
 .env.local
 .env.*.local

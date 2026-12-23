@@ -182,6 +182,8 @@ export function QuantLabView() {
   const [corrError, setCorrError] = useState<string | null>(null);
 
   const handoffConsumedRef = useRef(false);
+  const activeHandoffRef = useRef<QuantHandoffPayload | null>(null);
+  const loadReqIdRef = useRef(0);
 
   // Consume incoming Quant Handoff payload or deep-link ?sport=...&game=...
   useEffect(() => {
@@ -190,6 +192,7 @@ export function QuantLabView() {
 
     const handoff = decodeHandoff(searchParams);
     if (handoff) {
+      activeHandoffRef.current = handoff;
       setPendingHandoff(handoff);
       setHandoffBanner(handoff);
       setSelectedGameId(handoff.game_id);
@@ -222,25 +225,45 @@ export function QuantLabView() {
   const effectiveQuerySport: SportFilter = pendingHandoff?.league_id ?? sport;
 
   const loadCorrelations = useCallback(
-    async (targetSport: SportFilter, targetGameId: string | null) => {
+    async (
+      targetSport: SportFilter,
+      targetGameId: string | null,
+      preserveHandoffSlip = false
+    ) => {
+      const reqId = ++loadReqIdRef.current;
       setLoadingCorr(true);
       setCorrError(null);
       try {
         const payload = await getCorrelations(targetSport, targetGameId);
+        if (reqId !== loadReqIdRef.current) {
+          return;
+        }
         setCorrData(payload);
         setSelectedGameId(payload.selected_game.game_id);
 
-        // If we are NOT preserving an active handoff slip, initialize slip with top 2 correlated legs
+        const hasActiveHandoff =
+          preserveHandoffSlip || activeHandoffRef.current !== null;
+
+        // If preserving an active handoff slip, bind entityKey metadata without clobbering legs
         setSlipLegs((prev) => {
-          if (pendingHandoff && prev.length > 0) {
-            return prev.map((leg) => {
-              const matched = payload.correlation_matrix.entities.find(
-                (e) =>
-                  (e.entity_id === leg.entity_id && e.stat_key === leg.stat_key) ||
-                  e.entity_id === leg.entity_id
-              );
-              return matched ? { ...leg, entityKey: matched.entity_key } : leg;
-            });
+          if (hasActiveHandoff) {
+            const sourceLegs =
+              prev.length > 0
+                ? prev
+                : (activeHandoffRef.current?.legs
+                    .slice(0, 6)
+                    .map(handoffLegToSlipLeg) ?? []);
+            if (sourceLegs.length > 0) {
+              return sourceLegs.map((leg) => {
+                const matched = payload.correlation_matrix.entities.find(
+                  (e) =>
+                    (e.entity_id === leg.entity_id &&
+                      e.stat_key === leg.stat_key) ||
+                    e.entity_id === leg.entity_id
+                );
+                return matched ? { ...leg, entityKey: matched.entity_key } : leg;
+              });
+            }
           }
 
           // When switching games or initial load, seed top 2 highest-correlation entities
@@ -259,36 +282,60 @@ export function QuantLabView() {
           return entities.slice(0, Math.min(2, entities.length)).map(entityToSlipLeg);
         });
 
-        if (pendingHandoff) {
+        if (activeHandoffRef.current) {
+          activeHandoffRef.current = null;
           setPendingHandoff(null);
         }
       } catch (err) {
+        if (reqId !== loadReqIdRef.current) {
+          return;
+        }
         setCorrError(
           err instanceof Error
             ? err.message
             : "Unable to load correlation matrix for this matchup."
         );
       } finally {
-        setLoadingCorr(false);
+        if (reqId === loadReqIdRef.current) {
+          setLoadingCorr(false);
+        }
       }
     },
-    [pendingHandoff]
+    []
   );
 
-  // Reload correlations when active sport changes
+  // Reload correlations when active sport changes or handoff arrives
   const prevSportRef = useRef<SportFilter>(effectiveQuerySport);
   useEffect(() => {
     const sportChanged = prevSportRef.current !== effectiveQuerySport;
     prevSportRef.current = effectiveQuerySport;
-    const gameToLoad = sportChanged && !pendingHandoff ? null : selectedGameId;
-    void loadCorrelations(effectiveQuerySport, gameToLoad);
+
+    // Skip premature default fetch on initial mount when URL carries a handoff payload
+    if (
+      !pendingHandoff &&
+      !activeHandoffRef.current &&
+      searchParams.get("handoff") === "1"
+    ) {
+      return;
+    }
+
+    const activeHandoff = activeHandoffRef.current ?? pendingHandoff;
+    const targetSport = activeHandoff?.league_id ?? effectiveQuerySport;
+    const gameToLoad = activeHandoff
+      ? activeHandoff.game_id
+      : sportChanged
+        ? null
+        : selectedGameId;
+    void loadCorrelations(targetSport, gameToLoad, Boolean(activeHandoff));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveQuerySport, refreshToken]);
+  }, [effectiveQuerySport, pendingHandoff, refreshToken]);
 
   const handleSelectGame = (nextGameId: string) => {
+    activeHandoffRef.current = null;
+    setPendingHandoff(null);
     setHandoffBanner(null);
     setSelectedGameId(nextGameId);
-    void loadCorrelations(sport, nextGameId);
+    void loadCorrelations(sport, nextGameId, false);
   };
 
   const selectedEntityKeys = useMemo(() => {

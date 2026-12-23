@@ -238,7 +238,7 @@ export function ScrollytellingChartStage({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block overflow-visible"
+          className="block overflow-hidden"
         >
           <Group left={margin.left} top={margin.top}>
             {/* Gridlines */}
@@ -400,18 +400,23 @@ export function ScrollytellingChartStage({
               fill="#9AA4B2"
               className="font-mono uppercase tracking-wider"
             >
-              {directive.x_label}
+              {directive.x_label.length > 42
+                ? `${directive.x_label.slice(0, 41)}…`
+                : directive.x_label}
             </text>
             <text
               x={-innerHeight / 2}
               y={-36}
               transform="rotate(-90)"
               textAnchor="middle"
-              fontSize={10}
+              fontSize={9.5}
               fill="#9AA4B2"
               className="font-mono uppercase tracking-wider"
             >
-              {directive.y_label}
+              <title>{directive.y_label}</title>
+              {directive.y_label.length > (compact ? 18 : 26)
+                ? `${directive.y_label.slice(0, compact ? 17 : 25)}…`
+                : directive.y_label}
             </text>
           </Group>
         </svg>

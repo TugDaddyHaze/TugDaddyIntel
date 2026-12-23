@@ -376,7 +376,7 @@ export function MonteCarloDistribution({
                 viewBox={`0 0 ${width} ${chartHeight}`}
                 role="img"
                 aria-label="Monte Carlo joint leg hits density comparing Independent versus Correlated Copula distributions"
-                className="block overflow-visible"
+                className="block overflow-hidden"
               >
                 <defs>
                   <linearGradient

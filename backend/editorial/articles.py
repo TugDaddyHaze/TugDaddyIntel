@@ -892,7 +892,7 @@ def generate_scrollytelling_article(
 
     # Build PortfolioAngle + QuantHandoffPayload
     if matched_entry is not None and any(
-        leg.entity_id == brief.entity_id for leg in matched_entry.legs
+        leg.entity_id == brief.entity_id and leg.side == lead_leg.side for leg in matched_entry.legs
     ):
         handoff = matched_entry.quant_handoff
         expected_ev_pct = round(_safe_float(matched_entry.ev_pct), 2)

@@ -36,10 +36,16 @@ interface HoveredCell {
   col: number;
 }
 
+const NAME_SUFFIXES = new Set(["jr.", "jr", "sr.", "sr", "ii", "iii", "iv", "v"]);
+
 function shortEntityLabel(entity: CorrelationEntity): string {
   const parts = entity.entity_name.trim().split(/\s+/);
-  const lastName = parts[parts.length - 1] ?? entity.entity_name;
+  let lastName = parts[parts.length - 1] ?? entity.entity_name;
+  if (parts.length >= 2 && NAME_SUFFIXES.has(lastName.toLowerCase())) {
+    lastName = parts[parts.length - 2] ?? lastName;
+  }
   const statShort = entity.stat_label
+    .replace(/Earned Runs Allowed/i, "ERA/ER")
     .replace(/Receiving Yards/i, "RecYd")
     .replace(/Passing Yards/i, "PassYd")
     .replace(/Rushing Yards/i, "RushYd")
@@ -50,7 +56,8 @@ function shortEntityLabel(entity: CorrelationEntity): string {
     .replace(/Shots on Goal/i, "SOG")
     .replace(/Total Bases/i, "TB")
     .replace(/Strikeouts/i, "Ks");
-  return `${lastName} · ${statShort}`.slice(0, 18);
+  const combined = `${lastName} · ${statShort}`;
+  return combined.length > 17 ? `${combined.slice(0, 16)}…` : combined;
 }
 
 export function CorrelationHeatmap({
@@ -83,9 +90,9 @@ export function CorrelationHeatmap({
   const n = entities.length;
 
   const isCompact = width < 520;
-  const leftMargin = isCompact ? 96 : 138;
-  const topMargin = isCompact ? 82 : 96;
-  const rightMargin = 16;
+  const leftMargin = isCompact ? 104 : 144;
+  const topMargin = isCompact ? 92 : 108;
+  const rightMargin = 24;
   const bottomMargin = 16;
 
   const usableWidth = Math.max(200, width - leftMargin - rightMargin);
