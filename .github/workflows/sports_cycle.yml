@@ -103,11 +103,26 @@ jobs:
           fi
 
       - name: Execute 8-stage autonomous pipeline & static snapshot export
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$DATA_DIR" "$EXPORT_DIR"
+          SPORT="${{ steps.scope.outputs.sport }}"
+          MODE="${{ steps.scope.outputs.mode }}"
+          # On ephemeral runners, hydrate all 4 leagues before a single-sport cycle
+          # so force-pushing the orphan `data` branch never wipes the other 3 leagues.
+          if [ "$SPORT" != "all" ]; then
+            echo "Hydrating baseline 4-league warehouse before targeted $SPORT ($MODE) cycle..."
+            python -m automation.runner \
+              --sport all \
+              --mode replay \
+              --triggered-by github_actions \
+              --data-dir "$DATA_DIR" \
+              --no-export
+          fi
           python -m automation.runner \
-            --sport "${{ steps.scope.outputs.sport }}" \
-            --mode "${{ steps.scope.outputs.mode }}" \
+            --sport "$SPORT" \
+            --mode "$MODE" \
             --triggered-by github_actions \
             --data-dir "$DATA_DIR" \
             --export-dir "$EXPORT_DIR"
