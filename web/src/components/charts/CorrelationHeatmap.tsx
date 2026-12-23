@@ -299,7 +299,7 @@ export function CorrelationHeatmap({
               <g aria-hidden="true">
                 <m.rect
                   x={-leftMargin + 4}
-                  y={hovered.row * cellSize}
+                  y={0}
                   width={gridSize + leftMargin - 4}
                   height={cellSize}
                   rx={6}
@@ -309,7 +309,7 @@ export function CorrelationHeatmap({
                   transition={{ type: "spring", stiffness: 520, damping: 38 }}
                 />
                 <m.rect
-                  x={hovered.col * cellSize}
+                  x={0}
                   y={-topMargin + 8}
                   width={cellSize}
                   height={gridSize + topMargin - 8}

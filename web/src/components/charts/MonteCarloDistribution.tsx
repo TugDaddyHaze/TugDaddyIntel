@@ -435,7 +435,7 @@ export function MonteCarloDistribution({
                     const barH = Math.max(0, innerHeight - yTop);
                     const isHovered = hoveredBinIdx === idx;
                     return (
-                      <m.rect
+                      <rect
                         key={`${bin.label}-${idx}`}
                         x={xCenter - plotData.barWidth / 2}
                         y={yTop}
@@ -443,13 +443,8 @@ export function MonteCarloDistribution({
                         height={barH}
                         rx={3}
                         fill={accentColor}
-                        initial={false}
-                        animate={{
-                          y: yTop,
-                          height: barH,
-                          opacity: isHovered ? 0.34 : 0.14,
-                        }}
-                        transition={{ duration: 0.28 }}
+                        opacity={isHovered ? 0.34 : 0.14}
+                        className="transition-all duration-200"
                       />
                     );
                   })}

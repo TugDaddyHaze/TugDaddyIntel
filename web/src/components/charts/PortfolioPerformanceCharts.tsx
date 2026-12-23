@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useId, useMemo, useState } from "react";
-import { m, useReducedMotion } from "motion/react";
 import { Group } from "@visx/group";
 import { area as d3Area, curveMonotoneX, line as d3Line } from "d3-shape";
 import { scaleBand, scaleLinear } from "d3-scale";
@@ -487,20 +486,15 @@ export function CLVDistributionChart({
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredIdx(idx)}
                 >
-                  <m.rect
+                  <rect
                     x={x}
                     y={topY}
                     width={bw}
                     height={bh}
                     rx={4}
                     fill={bucket.isPositive ? "#10B981" : "#F43F5E"}
-                    initial={{ height: 0, y: innerH }}
-                    animate={{
-                      height: bh,
-                      y: topY,
-                      opacity: isHov ? 1 : 0.78,
-                    }}
-                    transition={{ duration: 0.35, delay: idx * 0.03 }}
+                    opacity={isHov ? 1 : 0.78}
+                    className="transition-all duration-300"
                   />
                   {bucket.count > 0 && (
                     <text
@@ -774,7 +768,6 @@ export function AtomicDistributionHistogram({
   distribution,
   className,
 }: AtomicDistributionHistogramProps) {
-  const prefersReducedMotion = useReducedMotion();
   const { ref, width } = useContainerSize<HTMLDivElement>(620, 240);
   const [hoveredBucket, setHoveredBucket] =
     useState<AtomicDistributionBucket | null>(null);
@@ -951,7 +944,7 @@ export function AtomicDistributionHistogram({
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredBucket(bucket)}
                 >
-                  <m.rect
+                  <rect
                     x={x}
                     y={yTop}
                     width={bw}
@@ -960,22 +953,8 @@ export function AtomicDistributionHistogram({
                     fill={zoneStyle.fill}
                     stroke={isHov ? "#F3F5F8" : zoneStyle.stroke}
                     strokeWidth={isHov ? 1.5 : 0.75}
-                    initial={
-                      prefersReducedMotion
-                        ? { height: bh, y: yTop }
-                        : { height: 0, y: innerH }
-                    }
-                    animate={{
-                      height: bh,
-                      y: yTop,
-                      opacity: isHov ? 1 : 0.84,
-                    }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 200,
-                      damping: 26,
-                      delay: prefersReducedMotion ? 0 : idx * 0.025,
-                    }}
+                    opacity={isHov ? 1 : 0.86}
+                    className="transition-all duration-300"
                   />
                   {bucket.prob_pct >= 0.5 && (
                     <text
