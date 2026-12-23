@@ -1,0 +1,61 @@
+"""Multi-sport analytical lakehouse ingestion package for TugDaddyBets v2.0."""
+
+from backend.ingestion.connectors import (
+    CANONICAL_LEAGUES,
+    ConnectorUnavailableError,
+    IngestionBundle,
+    MLBConnector,
+    NBAConnector,
+    NFLConnector,
+    NHLConnector,
+    SportConnector,
+    compute_weather_telemetry,
+    get_connector,
+)
+from backend.ingestion.odds import (
+    OddsProvider,
+    SyntheticMarketMakerProvider,
+    TheOddsAPIProvider,
+    american_to_decimal,
+    american_to_implied_prob,
+    decimal_to_american,
+    get_default_odds_provider,
+    power_devig,
+    power_devig_pair,
+    price_two_way_market,
+    prob_to_american,
+    step_american_odds,
+)
+from backend.ingestion.replay import (
+    IngestionResult,
+    generate_league_replay,
+    run_ingestion,
+)
+
+__all__ = [
+    "CANONICAL_LEAGUES",
+    "ConnectorUnavailableError",
+    "IngestionBundle",
+    "IngestionResult",
+    "MLBConnector",
+    "NBAConnector",
+    "NFLConnector",
+    "NHLConnector",
+    "OddsProvider",
+    "SportConnector",
+    "SyntheticMarketMakerProvider",
+    "TheOddsAPIProvider",
+    "american_to_decimal",
+    "american_to_implied_prob",
+    "compute_weather_telemetry",
+    "decimal_to_american",
+    "generate_league_replay",
+    "get_connector",
+    "get_default_odds_provider",
+    "power_devig",
+    "power_devig_pair",
+    "price_two_way_market",
+    "prob_to_american",
+    "run_ingestion",
+    "step_american_odds",
+]
