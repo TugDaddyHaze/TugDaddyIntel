@@ -1,0 +1,569 @@
+{
+  "$defs": {
+    "CorrelationEntity": {
+      "additionalProperties": false,
+      "description": "Single row/column axis entity in a game's correlation matrix.",
+      "properties": {
+        "default_line": {
+          "title": "Default Line",
+          "type": "number"
+        },
+        "default_odds_american": {
+          "title": "Default Odds American",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_key": {
+          "title": "Entity Key",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "position": {
+          "title": "Position",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_key",
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "position",
+        "stat_key",
+        "stat_label",
+        "default_line",
+        "default_odds_american",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "CorrelationEntity",
+      "type": "object"
+    },
+    "CorrelationMatrix": {
+      "additionalProperties": false,
+      "description": "PSD-projected shrunk empirical correlation matrix with confidence intervals.",
+      "properties": {
+        "ci_lower": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Ci Lower",
+          "type": "array"
+        },
+        "ci_upper": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Ci Upper",
+          "type": "array"
+        },
+        "computed_at_utc": {
+          "format": "date-time",
+          "title": "Computed At Utc",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/$defs/CorrelationEntity"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "is_psd": {
+          "title": "Is Psd",
+          "type": "boolean"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "matrix": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "title": "Matrix",
+          "type": "array"
+        },
+        "matrix_id": {
+          "title": "Matrix Id",
+          "type": "string"
+        },
+        "min_eigenvalue": {
+          "title": "Min Eigenvalue",
+          "type": "number"
+        },
+        "pairs": {
+          "items": {
+            "$ref": "#/$defs/CorrelationPair"
+          },
+          "title": "Pairs",
+          "type": "array"
+        },
+        "sample_sizes": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": "Sample Sizes",
+          "type": "array"
+        },
+        "shrinkage_alpha": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Alpha",
+          "type": "number"
+        }
+      },
+      "required": [
+        "matrix_id",
+        "league_id",
+        "game_id",
+        "entities",
+        "matrix",
+        "sample_sizes",
+        "ci_lower",
+        "ci_upper",
+        "shrinkage_alpha",
+        "min_eigenvalue",
+        "is_psd",
+        "pairs",
+        "computed_at_utc"
+      ],
+      "title": "CorrelationMatrix",
+      "type": "object"
+    },
+    "CorrelationPair": {
+      "additionalProperties": false,
+      "description": "Summary metadata for a single entity pair correlation.",
+      "properties": {
+        "ci_lower": {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Ci Lower",
+          "type": "number"
+        },
+        "ci_upper": {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Ci Upper",
+          "type": "number"
+        },
+        "correlation": {
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Correlation",
+          "type": "number"
+        },
+        "entity_a_key": {
+          "title": "Entity A Key",
+          "type": "string"
+        },
+        "entity_a_label": {
+          "title": "Entity A Label",
+          "type": "string"
+        },
+        "entity_b_key": {
+          "title": "Entity B Key",
+          "type": "string"
+        },
+        "entity_b_label": {
+          "title": "Entity B Label",
+          "type": "string"
+        },
+        "narrative_tag": {
+          "title": "Narrative Tag",
+          "type": "string"
+        },
+        "sample_size": {
+          "minimum": 0,
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "shrinkage_alpha": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Alpha",
+          "type": "number"
+        }
+      },
+      "required": [
+        "entity_a_key",
+        "entity_b_key",
+        "entity_a_label",
+        "entity_b_label",
+        "correlation",
+        "sample_size",
+        "ci_lower",
+        "ci_upper",
+        "shrinkage_alpha",
+        "narrative_tag"
+      ],
+      "title": "CorrelationPair",
+      "type": "object"
+    },
+    "NormalizedGame": {
+      "additionalProperties": false,
+      "description": "Unified game schedule & scoreboard record across NFL, NBA, MLB, and NHL.",
+      "properties": {
+        "away_score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Away Score"
+        },
+        "away_team_abbr": {
+          "title": "Away Team Abbr",
+          "type": "string"
+        },
+        "away_team_id": {
+          "title": "Away Team Id",
+          "type": "string"
+        },
+        "away_team_name": {
+          "title": "Away Team Name",
+          "type": "string"
+        },
+        "context": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Context",
+          "type": "object"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "home_score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Home Score"
+        },
+        "home_team_abbr": {
+          "title": "Home Team Abbr",
+          "type": "string"
+        },
+        "home_team_id": {
+          "title": "Home Team Id",
+          "type": "string"
+        },
+        "home_team_name": {
+          "title": "Home Team Name",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "season": {
+          "maximum": 2100,
+          "minimum": 2000,
+          "title": "Season",
+          "type": "integer"
+        },
+        "season_type": {
+          "default": "REG",
+          "enum": [
+            "PRE",
+            "REG",
+            "POST"
+          ],
+          "title": "Season Type",
+          "type": "string"
+        },
+        "source": {
+          "default": "replay",
+          "title": "Source",
+          "type": "string"
+        },
+        "start_time_utc": {
+          "format": "date-time",
+          "title": "Start Time Utc",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "scheduled",
+            "in_progress",
+            "final",
+            "postponed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "venue": {
+          "title": "Venue",
+          "type": "string"
+        },
+        "weather": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Weather",
+          "type": "object"
+        },
+        "week_or_slate": {
+          "title": "Week Or Slate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_id",
+        "league_id",
+        "season",
+        "week_or_slate",
+        "start_time_utc",
+        "status",
+        "venue",
+        "home_team_id",
+        "away_team_id",
+        "home_team_abbr",
+        "away_team_abbr",
+        "home_team_name",
+        "away_team_name"
+      ],
+      "title": "NormalizedGame",
+      "type": "object"
+    },
+    "QuantHandoffLeg": {
+      "additionalProperties": false,
+      "description": "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "default": "player_prop",
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "QuantHandoffLeg",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Payload for `GET /api/v1/quant/correlations?sport=...&game_id=...`.",
+  "properties": {
+    "available_games": {
+      "items": {
+        "$ref": "#/$defs/NormalizedGame"
+      },
+      "title": "Available Games",
+      "type": "array"
+    },
+    "available_legs": {
+      "items": {
+        "$ref": "#/$defs/QuantHandoffLeg"
+      },
+      "title": "Available Legs",
+      "type": "array"
+    },
+    "correlation_matrix": {
+      "$ref": "#/$defs/CorrelationMatrix"
+    },
+    "selected_game": {
+      "$ref": "#/$defs/NormalizedGame"
+    },
+    "sport": {
+      "enum": [
+        "all",
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "Sport",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sport",
+    "selected_game",
+    "available_games",
+    "correlation_matrix",
+    "available_legs"
+  ],
+  "title": "CorrelationsResponse",
+  "type": "object"
+}

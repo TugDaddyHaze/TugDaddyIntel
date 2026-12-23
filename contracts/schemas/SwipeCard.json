@@ -1,0 +1,395 @@
+{
+  "$defs": {
+    "FactAuditResult": {
+      "additionalProperties": false,
+      "description": "Output of the hard-gate programmatic Fact-Grounding Validator.",
+      "properties": {
+        "checked_at_utc": {
+          "format": "date-time",
+          "title": "Checked At Utc",
+          "type": "string"
+        },
+        "pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Pass Rate",
+          "type": "number"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "total_numbers_checked": {
+          "minimum": 0,
+          "title": "Total Numbers Checked",
+          "type": "integer"
+        },
+        "ungrounded_tokens": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ungrounded Tokens",
+          "type": "array"
+        },
+        "verified_count": {
+          "minimum": 0,
+          "title": "Verified Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "passed",
+        "total_numbers_checked",
+        "verified_count",
+        "pass_rate",
+        "checked_at_utc"
+      ],
+      "title": "FactAuditResult",
+      "type": "object"
+    },
+    "QuantHandoffLeg": {
+      "additionalProperties": false,
+      "description": "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "default": "player_prop",
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "QuantHandoffLeg",
+      "type": "object"
+    },
+    "QuantHandoffPayload": {
+      "additionalProperties": false,
+      "description": "One-tap simulation handoff payload linking Swipe Cards / Articles to Quant Lab.",
+      "properties": {
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "legs": {
+          "items": {
+            "$ref": "#/$defs/QuantHandoffLeg"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Legs",
+          "type": "array"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "suggested_kelly_fraction": {
+          "default": 0.25,
+          "maximum": 1.0,
+          "minimum": 0.05,
+          "title": "Suggested Kelly Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "league_id",
+        "game_id",
+        "matchup_label",
+        "legs",
+        "rationale"
+      ],
+      "title": "QuantHandoffPayload",
+      "type": "object"
+    },
+    "SparklinePoint": {
+      "additionalProperties": false,
+      "description": "Single point on a Swipe Card sparkline.",
+      "properties": {
+        "is_latest": {
+          "default": false,
+          "title": "Is Latest",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "SparklinePoint",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Micro-content 'Quick Hit' card for the spring-physics Swipe Deck.",
+  "properties": {
+    "anomaly_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Anomaly Id"
+    },
+    "card_id": {
+      "title": "Card Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "MISPRICED_PROP",
+        "CORRELATION_EDGE",
+        "REGRESSION_ALERT",
+        "HISTORICAL_ANOMALY",
+        "SLATE_SHOCK"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "confidence_score": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Confidence Score",
+      "type": "number"
+    },
+    "correlation_lift_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Lift Pct"
+    },
+    "created_at_utc": {
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "delta_direction": {
+      "enum": [
+        "up",
+        "down",
+        "neutral"
+      ],
+      "title": "Delta Direction",
+      "type": "string"
+    },
+    "delta_pill": {
+      "title": "Delta Pill",
+      "type": "string"
+    },
+    "entity_id": {
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "entity_name": {
+      "title": "Entity Name",
+      "type": "string"
+    },
+    "ev_pct": {
+      "title": "Ev Pct",
+      "type": "number"
+    },
+    "fact_audit": {
+      "$ref": "#/$defs/FactAuditResult"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "generation_mode": {
+      "enum": [
+        "gemini",
+        "deterministic"
+      ],
+      "title": "Generation Mode",
+      "type": "string"
+    },
+    "headline": {
+      "title": "Headline",
+      "type": "string"
+    },
+    "hero_stat": {
+      "title": "Hero Stat",
+      "type": "string"
+    },
+    "hero_stat_label": {
+      "title": "Hero Stat Label",
+      "type": "string"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "quant_handoff": {
+      "$ref": "#/$defs/QuantHandoffPayload"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "sharp_take": {
+      "title": "Sharp Take",
+      "type": "string"
+    },
+    "sparkline_series": {
+      "items": {
+        "$ref": "#/$defs/SparklinePoint"
+      },
+      "minItems": 3,
+      "title": "Sparkline Series",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "published",
+        "rejected_ungrounded",
+        "draft"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "team_abbr": {
+      "title": "Team Abbr",
+      "type": "string"
+    },
+    "week_or_slate": {
+      "title": "Week Or Slate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "card_id",
+    "league_id",
+    "season",
+    "week_or_slate",
+    "category",
+    "game_id",
+    "entity_id",
+    "entity_name",
+    "team_abbr",
+    "hero_stat",
+    "hero_stat_label",
+    "delta_pill",
+    "delta_direction",
+    "headline",
+    "sharp_take",
+    "sparkline_series",
+    "confidence_score",
+    "ev_pct",
+    "quant_handoff",
+    "fact_audit",
+    "generation_mode",
+    "status",
+    "created_at_utc"
+  ],
+  "title": "SwipeCard",
+  "type": "object"
+}

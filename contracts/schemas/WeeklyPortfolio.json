@@ -1,0 +1,578 @@
+{
+  "$defs": {
+    "GameExposure": {
+      "additionalProperties": false,
+      "description": "Per-game bankroll exposure tracker against the 5.0% correlated game cap.",
+      "properties": {
+        "allocated_pct": {
+          "maximum": 5.0001,
+          "minimum": 0.0,
+          "title": "Allocated Pct",
+          "type": "number"
+        },
+        "cap_pct": {
+          "default": 5.0,
+          "title": "Cap Pct",
+          "type": "number"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_id",
+        "matchup_label",
+        "allocated_pct"
+      ],
+      "title": "GameExposure",
+      "type": "object"
+    },
+    "PortfolioEntry": {
+      "additionalProperties": false,
+      "description": "A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier.",
+      "properties": {
+        "bet_type": {
+          "enum": [
+            "single",
+            "parlay"
+          ],
+          "title": "Bet Type",
+          "type": "string"
+        },
+        "book_implied_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Book Implied Prob",
+          "type": "number"
+        },
+        "clv_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clv Pct"
+        },
+        "correlated_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Correlated Prob",
+          "type": "number"
+        },
+        "correlation_lift_pct": {
+          "title": "Correlation Lift Pct",
+          "type": "number"
+        },
+        "entry_american_odds": {
+          "title": "Entry American Odds",
+          "type": "integer"
+        },
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "guardrail_caps_applied": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Guardrail Caps Applied",
+          "type": "array"
+        },
+        "independent_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Independent Prob",
+          "type": "number"
+        },
+        "kelly_raw_pct": {
+          "minimum": 0.0,
+          "title": "Kelly Raw Pct",
+          "type": "number"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "legs": {
+          "items": {
+            "$ref": "#/$defs/PortfolioLegSummary"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Legs",
+          "type": "array"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "pnl_units": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pnl Units"
+        },
+        "quant_handoff": {
+          "$ref": "#/$defs/QuantHandoffPayload"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "recommended_stake_pct": {
+          "maximum": 3.0001,
+          "minimum": 0.0,
+          "title": "Recommended Stake Pct",
+          "type": "number"
+        },
+        "recommended_units": {
+          "minimum": 0.0,
+          "title": "Recommended Units",
+          "type": "number"
+        },
+        "settlement_status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "won",
+            "lost",
+            "push",
+            "void"
+          ],
+          "title": "Settlement Status",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "core_single",
+            "correlated_parlay",
+            "asymmetric_longshot"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "tier",
+        "bet_type",
+        "league_id",
+        "game_id",
+        "matchup_label",
+        "title",
+        "legs",
+        "entry_american_odds",
+        "independent_prob",
+        "correlated_prob",
+        "book_implied_prob",
+        "correlation_lift_pct",
+        "ev_pct",
+        "kelly_raw_pct",
+        "recommended_stake_pct",
+        "recommended_units",
+        "guardrail_caps_applied",
+        "rationale",
+        "quant_handoff"
+      ],
+      "title": "PortfolioEntry",
+      "type": "object"
+    },
+    "PortfolioLegSummary": {
+      "additionalProperties": false,
+      "description": "Individual leg within a portfolio single or correlated parlay entry.",
+      "properties": {
+        "book_implied_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Book Implied Prob",
+          "type": "number"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "leg_id": {
+          "title": "Leg Id",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "model_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Model Prob",
+          "type": "number"
+        },
+        "odds_american": {
+          "title": "Odds American",
+          "type": "integer"
+        },
+        "side": {
+          "enum": [
+            "over",
+            "under",
+            "home",
+            "away"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "leg_id",
+        "game_id",
+        "matchup_label",
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "market_type",
+        "stat_key",
+        "stat_label",
+        "side",
+        "line",
+        "odds_american",
+        "model_prob",
+        "book_implied_prob"
+      ],
+      "title": "PortfolioLegSummary",
+      "type": "object"
+    },
+    "QuantHandoffLeg": {
+      "additionalProperties": false,
+      "description": "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "default": "player_prop",
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "QuantHandoffLeg",
+      "type": "object"
+    },
+    "QuantHandoffPayload": {
+      "additionalProperties": false,
+      "description": "One-tap simulation handoff payload linking Swipe Cards / Articles to Quant Lab.",
+      "properties": {
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "legs": {
+          "items": {
+            "$ref": "#/$defs/QuantHandoffLeg"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Legs",
+          "type": "array"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "suggested_kelly_fraction": {
+          "default": 0.25,
+          "maximum": 1.0,
+          "minimum": 0.05,
+          "title": "Suggested Kelly Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "league_id",
+        "game_id",
+        "matchup_label",
+        "legs",
+        "rationale"
+      ],
+      "title": "QuantHandoffPayload",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Autonomous 3-tier weekly slate portfolio with hard Kelly exposure guardrails.",
+  "properties": {
+    "active_units": {
+      "minimum": 0.0,
+      "title": "Active Units",
+      "type": "number"
+    },
+    "asymmetric_longshots": {
+      "items": {
+        "$ref": "#/$defs/PortfolioEntry"
+      },
+      "title": "Asymmetric Longshots",
+      "type": "array"
+    },
+    "bankroll_reference": {
+      "exclusiveMinimum": 0.0,
+      "title": "Bankroll Reference",
+      "type": "number"
+    },
+    "core_singles": {
+      "items": {
+        "$ref": "#/$defs/PortfolioEntry"
+      },
+      "title": "Core Singles",
+      "type": "array"
+    },
+    "correlated_parlays": {
+      "items": {
+        "$ref": "#/$defs/PortfolioEntry"
+      },
+      "title": "Correlated Parlays",
+      "type": "array"
+    },
+    "expected_portfolio_ev_pct": {
+      "title": "Expected Portfolio Ev Pct",
+      "type": "number"
+    },
+    "exposure_by_game": {
+      "items": {
+        "$ref": "#/$defs/GameExposure"
+      },
+      "title": "Exposure By Game",
+      "type": "array"
+    },
+    "generated_at_utc": {
+      "format": "date-time",
+      "title": "Generated At Utc",
+      "type": "string"
+    },
+    "kelly_fraction": {
+      "maximum": 1.0,
+      "minimum": 0.05,
+      "title": "Kelly Fraction",
+      "type": "number"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "max_game_exposure_cap_pct": {
+      "default": 5.0,
+      "title": "Max Game Exposure Cap Pct",
+      "type": "number"
+    },
+    "max_single_play_cap_pct": {
+      "default": 3.0,
+      "title": "Max Single Play Cap Pct",
+      "type": "number"
+    },
+    "max_slate_exposure_cap_pct": {
+      "default": 18.0,
+      "title": "Max Slate Exposure Cap Pct",
+      "type": "number"
+    },
+    "portfolio_id": {
+      "title": "Portfolio Id",
+      "type": "string"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "active",
+        "settled",
+        "archived"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "total_allocated_pct": {
+      "maximum": 18.0001,
+      "minimum": 0.0,
+      "title": "Total Allocated Pct",
+      "type": "number"
+    },
+    "week_or_slate": {
+      "title": "Week Or Slate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "portfolio_id",
+    "league_id",
+    "season",
+    "week_or_slate",
+    "generated_at_utc",
+    "bankroll_reference",
+    "kelly_fraction",
+    "total_allocated_pct",
+    "expected_portfolio_ev_pct",
+    "active_units",
+    "core_singles",
+    "correlated_parlays",
+    "asymmetric_longshots",
+    "exposure_by_game"
+  ],
+  "title": "WeeklyPortfolio",
+  "type": "object"
+}

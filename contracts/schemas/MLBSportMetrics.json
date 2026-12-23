@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Typed MLB Statcast & box metric keys stored in `player_game_stats.sport_metrics`.",
+  "properties": {
+    "barrel_pct": {
+      "default": 0.0,
+      "title": "Barrel Pct",
+      "type": "number"
+    },
+    "earned_runs": {
+      "default": 0.0,
+      "title": "Earned Runs",
+      "type": "number"
+    },
+    "exit_velocity": {
+      "default": 0.0,
+      "title": "Exit Velocity",
+      "type": "number"
+    },
+    "handedness_split": {
+      "default": "RHP",
+      "title": "Handedness Split",
+      "type": "string"
+    },
+    "hits": {
+      "default": 0.0,
+      "title": "Hits",
+      "type": "number"
+    },
+    "home_runs": {
+      "default": 0.0,
+      "title": "Home Runs",
+      "type": "number"
+    },
+    "innings_pitched": {
+      "default": 0.0,
+      "title": "Innings Pitched",
+      "type": "number"
+    },
+    "park_factor": {
+      "default": 100.0,
+      "title": "Park Factor",
+      "type": "number"
+    },
+    "pitch_mix": {
+      "default": "4-Seam/Slider",
+      "title": "Pitch Mix",
+      "type": "string"
+    },
+    "pitcher_strikeouts": {
+      "default": 0.0,
+      "title": "Pitcher Strikeouts",
+      "type": "number"
+    },
+    "rbis": {
+      "default": 0.0,
+      "title": "Rbis",
+      "type": "number"
+    },
+    "strikeouts": {
+      "default": 0.0,
+      "title": "Strikeouts",
+      "type": "number"
+    },
+    "stuff_plus": {
+      "default": 100.0,
+      "title": "Stuff Plus",
+      "type": "number"
+    },
+    "total_bases": {
+      "default": 0.0,
+      "title": "Total Bases",
+      "type": "number"
+    },
+    "walks": {
+      "default": 0.0,
+      "title": "Walks",
+      "type": "number"
+    },
+    "whiff_pct": {
+      "default": 0.0,
+      "title": "Whiff Pct",
+      "type": "number"
+    },
+    "xba": {
+      "default": 0.0,
+      "title": "Xba",
+      "type": "number"
+    },
+    "xwoba": {
+      "default": 0.0,
+      "title": "Xwoba",
+      "type": "number"
+    }
+  },
+  "title": "MLBSportMetrics",
+  "type": "object"
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Normalized sportsbook market line with open/current/closing prices and no-vig probability.",
+  "properties": {
+    "bookmaker": {
+      "default": "consensus",
+      "title": "Bookmaker",
+      "type": "string"
+    },
+    "captured_at_utc": {
+      "format": "date-time",
+      "title": "Captured At Utc",
+      "type": "string"
+    },
+    "closing_line": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closing Line"
+    },
+    "closing_odds_american": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closing Odds American"
+    },
+    "current_odds_american": {
+      "title": "Current Odds American",
+      "type": "integer"
+    },
+    "entity_id": {
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "entity_name": {
+      "title": "Entity Name",
+      "type": "string"
+    },
+    "entity_type": {
+      "enum": [
+        "team",
+        "player",
+        "game"
+      ],
+      "title": "Entity Type",
+      "type": "string"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "implied_prob_novig": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Implied Prob Novig",
+      "type": "number"
+    },
+    "implied_prob_raw": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Implied Prob Raw",
+      "type": "number"
+    },
+    "is_synthetic": {
+      "default": true,
+      "title": "Is Synthetic",
+      "type": "boolean"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "line": {
+      "title": "Line",
+      "type": "number"
+    },
+    "market_type": {
+      "enum": [
+        "moneyline",
+        "spread",
+        "total",
+        "player_prop"
+      ],
+      "title": "Market Type",
+      "type": "string"
+    },
+    "open_line": {
+      "title": "Open Line",
+      "type": "number"
+    },
+    "open_odds_american": {
+      "title": "Open Odds American",
+      "type": "integer"
+    },
+    "overround": {
+      "maximum": 0.3,
+      "minimum": 0.0,
+      "title": "Overround",
+      "type": "number"
+    },
+    "side": {
+      "enum": [
+        "over",
+        "under",
+        "home",
+        "away"
+      ],
+      "title": "Side",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "stat_key": {
+      "title": "Stat Key",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "game_id",
+    "league_id",
+    "market_type",
+    "entity_type",
+    "entity_id",
+    "entity_name",
+    "stat_key",
+    "side",
+    "line",
+    "open_odds_american",
+    "current_odds_american",
+    "open_line",
+    "implied_prob_raw",
+    "implied_prob_novig",
+    "overround",
+    "captured_at_utc"
+  ],
+  "title": "OddsSnapshot",
+  "type": "object"
+}

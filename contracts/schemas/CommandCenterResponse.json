@@ -1,0 +1,1571 @@
+{
+  "$defs": {
+    "ArticleSummary": {
+      "additionalProperties": false,
+      "description": "Compact magazine card summary for `/api/v1/articles` and Command Center.",
+      "properties": {
+        "article_id": {
+          "title": "Article Id",
+          "type": "string"
+        },
+        "author_persona": {
+          "title": "Author Persona",
+          "type": "string"
+        },
+        "dek": {
+          "title": "Dek",
+          "type": "string"
+        },
+        "fact_audit_pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Fact Audit Pass Rate",
+          "type": "number"
+        },
+        "hero_thesis": {
+          "title": "Hero Thesis",
+          "type": "string"
+        },
+        "key_stat_badges": {
+          "items": {
+            "$ref": "#/$defs/KeyStatBadge"
+          },
+          "title": "Key Stat Badges",
+          "type": "array"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "preview_chart": {
+          "$ref": "#/$defs/ChartStateDirective"
+        },
+        "published_at_utc": {
+          "format": "date-time",
+          "title": "Published At Utc",
+          "type": "string"
+        },
+        "reading_time_min": {
+          "minimum": 1,
+          "title": "Reading Time Min",
+          "type": "integer"
+        },
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "week_or_slate": {
+          "title": "Week Or Slate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "article_id",
+        "slug",
+        "league_id",
+        "season",
+        "week_or_slate",
+        "title",
+        "dek",
+        "hero_thesis",
+        "author_persona",
+        "reading_time_min",
+        "key_stat_badges",
+        "preview_chart",
+        "fact_audit_pass_rate",
+        "published_at_utc"
+      ],
+      "title": "ArticleSummary",
+      "type": "object"
+    },
+    "AxisFocus": {
+      "additionalProperties": false,
+      "description": "Optional axis viewport bounds for animated chart zooming across narrative steps.",
+      "properties": {
+        "x_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X Max"
+        },
+        "x_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X Min"
+        },
+        "y_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Max"
+        },
+        "y_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Min"
+        }
+      },
+      "title": "AxisFocus",
+      "type": "object"
+    },
+    "ChartAnnotation": {
+      "additionalProperties": false,
+      "description": "Text callout pinned to coordinates on a Scrollytelling chart stage.",
+      "properties": {
+        "emphasis": {
+          "default": "primary",
+          "enum": [
+            "primary",
+            "secondary",
+            "warning"
+          ],
+          "title": "Emphasis",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "x",
+        "y"
+      ],
+      "title": "ChartAnnotation",
+      "type": "object"
+    },
+    "ChartDataPoint": {
+      "additionalProperties": false,
+      "description": "Universal plotted data point for Scrollytelling and Anomaly charts.",
+      "properties": {
+        "group": {
+          "default": "peer",
+          "title": "Group",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "is_highlight": {
+          "default": false,
+          "title": "Is Highlight",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "meta": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Meta",
+          "type": "object"
+        },
+        "secondary_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Value"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "x",
+        "y"
+      ],
+      "title": "ChartDataPoint",
+      "type": "object"
+    },
+    "ChartStateDirective": {
+      "additionalProperties": false,
+      "description": "Directive controlling the sticky Scrollytelling chart state for one narrative step.",
+      "properties": {
+        "annotation_callouts": {
+          "items": {
+            "$ref": "#/$defs/ChartAnnotation"
+          },
+          "title": "Annotation Callouts",
+          "type": "array"
+        },
+        "axis_focus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AxisFocus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chart_type": {
+          "enum": [
+            "scatter_quadrant",
+            "rolling_trend",
+            "distribution_ridge",
+            "correlation_heatmap",
+            "split_bar"
+          ],
+          "title": "Chart Type",
+          "type": "string"
+        },
+        "dataset": {
+          "items": {
+            "$ref": "#/$defs/ChartDataPoint"
+          },
+          "title": "Dataset",
+          "type": "array"
+        },
+        "highlight_entities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Highlight Entities",
+          "type": "array"
+        },
+        "reference_line_x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Line X"
+        },
+        "reference_line_y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Line Y"
+        },
+        "subtitle": {
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "x_label": {
+          "title": "X Label",
+          "type": "string"
+        },
+        "y_label": {
+          "title": "Y Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chart_type",
+        "title",
+        "subtitle",
+        "x_label",
+        "y_label",
+        "dataset",
+        "highlight_entities"
+      ],
+      "title": "ChartStateDirective",
+      "type": "object"
+    },
+    "FactAuditResult": {
+      "additionalProperties": false,
+      "description": "Output of the hard-gate programmatic Fact-Grounding Validator.",
+      "properties": {
+        "checked_at_utc": {
+          "format": "date-time",
+          "title": "Checked At Utc",
+          "type": "string"
+        },
+        "pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Pass Rate",
+          "type": "number"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "total_numbers_checked": {
+          "minimum": 0,
+          "title": "Total Numbers Checked",
+          "type": "integer"
+        },
+        "ungrounded_tokens": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ungrounded Tokens",
+          "type": "array"
+        },
+        "verified_count": {
+          "minimum": 0,
+          "title": "Verified Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "passed",
+        "total_numbers_checked",
+        "verified_count",
+        "pass_rate",
+        "checked_at_utc"
+      ],
+      "title": "FactAuditResult",
+      "type": "object"
+    },
+    "KeyStatBadge": {
+      "additionalProperties": false,
+      "description": "Compact metric highlight badge displayed in article headers.",
+      "properties": {
+        "delta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delta"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "KeyStatBadge",
+      "type": "object"
+    },
+    "NormalizedGame": {
+      "additionalProperties": false,
+      "description": "Unified game schedule & scoreboard record across NFL, NBA, MLB, and NHL.",
+      "properties": {
+        "away_score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Away Score"
+        },
+        "away_team_abbr": {
+          "title": "Away Team Abbr",
+          "type": "string"
+        },
+        "away_team_id": {
+          "title": "Away Team Id",
+          "type": "string"
+        },
+        "away_team_name": {
+          "title": "Away Team Name",
+          "type": "string"
+        },
+        "context": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Context",
+          "type": "object"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "home_score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Home Score"
+        },
+        "home_team_abbr": {
+          "title": "Home Team Abbr",
+          "type": "string"
+        },
+        "home_team_id": {
+          "title": "Home Team Id",
+          "type": "string"
+        },
+        "home_team_name": {
+          "title": "Home Team Name",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "season": {
+          "maximum": 2100,
+          "minimum": 2000,
+          "title": "Season",
+          "type": "integer"
+        },
+        "season_type": {
+          "default": "REG",
+          "enum": [
+            "PRE",
+            "REG",
+            "POST"
+          ],
+          "title": "Season Type",
+          "type": "string"
+        },
+        "source": {
+          "default": "replay",
+          "title": "Source",
+          "type": "string"
+        },
+        "start_time_utc": {
+          "format": "date-time",
+          "title": "Start Time Utc",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "scheduled",
+            "in_progress",
+            "final",
+            "postponed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "venue": {
+          "title": "Venue",
+          "type": "string"
+        },
+        "weather": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Weather",
+          "type": "object"
+        },
+        "week_or_slate": {
+          "title": "Week Or Slate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "game_id",
+        "league_id",
+        "season",
+        "week_or_slate",
+        "start_time_utc",
+        "status",
+        "venue",
+        "home_team_id",
+        "away_team_id",
+        "home_team_abbr",
+        "away_team_abbr",
+        "home_team_name",
+        "away_team_name"
+      ],
+      "title": "NormalizedGame",
+      "type": "object"
+    },
+    "PipelineRunLog": {
+      "additionalProperties": false,
+      "description": "Structured audit log of a complete autonomous pipeline execution.",
+      "properties": {
+        "anomalies_detected": {
+          "minimum": 0,
+          "title": "Anomalies Detected",
+          "type": "integer"
+        },
+        "articles_published": {
+          "minimum": 0,
+          "title": "Articles Published",
+          "type": "integer"
+        },
+        "cards_published": {
+          "minimum": 0,
+          "title": "Cards Published",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "fact_audit_pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Fact Audit Pass Rate",
+          "type": "number"
+        },
+        "finished_at_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At Utc"
+        },
+        "league_scope": {
+          "enum": [
+            "all",
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Scope",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "auto",
+            "live",
+            "replay"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "picks_graded": {
+          "minimum": 0,
+          "title": "Picks Graded",
+          "type": "integer"
+        },
+        "portfolios_built": {
+          "minimum": 0,
+          "title": "Portfolios Built",
+          "type": "integer"
+        },
+        "records_ingested": {
+          "minimum": 0,
+          "title": "Records Ingested",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PipelineStageMetric"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "started_at_utc": {
+          "format": "date-time",
+          "title": "Started At Utc",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "succeeded",
+            "partial",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "triggered_by": {
+          "enum": [
+            "cli",
+            "scheduler",
+            "github_actions",
+            "api_manual",
+            "startup"
+          ],
+          "title": "Triggered By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "league_scope",
+        "mode",
+        "triggered_by",
+        "started_at_utc",
+        "duration_ms",
+        "status",
+        "stages",
+        "records_ingested",
+        "picks_graded",
+        "portfolios_built",
+        "anomalies_detected",
+        "articles_published",
+        "cards_published",
+        "fact_audit_pass_rate"
+      ],
+      "title": "PipelineRunLog",
+      "type": "object"
+    },
+    "PipelineStageMetric": {
+      "additionalProperties": false,
+      "description": "Execution timing and volume metrics for a single DAG stage.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "records_processed": {
+          "minimum": 0,
+          "title": "Records Processed",
+          "type": "integer"
+        },
+        "stage_name": {
+          "title": "Stage Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "skipped",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage_name",
+        "status",
+        "duration_ms",
+        "records_processed"
+      ],
+      "title": "PipelineStageMetric",
+      "type": "object"
+    },
+    "PortfolioEntry": {
+      "additionalProperties": false,
+      "description": "A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier.",
+      "properties": {
+        "bet_type": {
+          "enum": [
+            "single",
+            "parlay"
+          ],
+          "title": "Bet Type",
+          "type": "string"
+        },
+        "book_implied_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Book Implied Prob",
+          "type": "number"
+        },
+        "clv_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clv Pct"
+        },
+        "correlated_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Correlated Prob",
+          "type": "number"
+        },
+        "correlation_lift_pct": {
+          "title": "Correlation Lift Pct",
+          "type": "number"
+        },
+        "entry_american_odds": {
+          "title": "Entry American Odds",
+          "type": "integer"
+        },
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "guardrail_caps_applied": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Guardrail Caps Applied",
+          "type": "array"
+        },
+        "independent_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Independent Prob",
+          "type": "number"
+        },
+        "kelly_raw_pct": {
+          "minimum": 0.0,
+          "title": "Kelly Raw Pct",
+          "type": "number"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "legs": {
+          "items": {
+            "$ref": "#/$defs/PortfolioLegSummary"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Legs",
+          "type": "array"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "pnl_units": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pnl Units"
+        },
+        "quant_handoff": {
+          "$ref": "#/$defs/QuantHandoffPayload"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "recommended_stake_pct": {
+          "maximum": 3.0001,
+          "minimum": 0.0,
+          "title": "Recommended Stake Pct",
+          "type": "number"
+        },
+        "recommended_units": {
+          "minimum": 0.0,
+          "title": "Recommended Units",
+          "type": "number"
+        },
+        "settlement_status": {
+          "default": "pending",
+          "enum": [
+            "pending",
+            "won",
+            "lost",
+            "push",
+            "void"
+          ],
+          "title": "Settlement Status",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "core_single",
+            "correlated_parlay",
+            "asymmetric_longshot"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "tier",
+        "bet_type",
+        "league_id",
+        "game_id",
+        "matchup_label",
+        "title",
+        "legs",
+        "entry_american_odds",
+        "independent_prob",
+        "correlated_prob",
+        "book_implied_prob",
+        "correlation_lift_pct",
+        "ev_pct",
+        "kelly_raw_pct",
+        "recommended_stake_pct",
+        "recommended_units",
+        "guardrail_caps_applied",
+        "rationale",
+        "quant_handoff"
+      ],
+      "title": "PortfolioEntry",
+      "type": "object"
+    },
+    "PortfolioKPIs": {
+      "additionalProperties": false,
+      "description": "Aggregated portfolio telemetry KPIs for Command Center and Portfolio views.",
+      "properties": {
+        "active_exposure_pct": {
+          "maximum": 18.0001,
+          "minimum": 0.0,
+          "title": "Active Exposure Pct",
+          "type": "number"
+        },
+        "active_units": {
+          "minimum": 0.0,
+          "title": "Active Units",
+          "type": "number"
+        },
+        "avg_clv_pct": {
+          "title": "Avg Clv Pct",
+          "type": "number"
+        },
+        "bankroll_reference": {
+          "exclusiveMinimum": 0.0,
+          "title": "Bankroll Reference",
+          "type": "number"
+        },
+        "brier_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Brier Score",
+          "type": "number"
+        },
+        "cumulative_pnl_units": {
+          "title": "Cumulative Pnl Units",
+          "type": "number"
+        },
+        "max_slate_exposure_cap_pct": {
+          "default": 18.0,
+          "title": "Max Slate Exposure Cap Pct",
+          "type": "number"
+        },
+        "roi_pct": {
+          "title": "Roi Pct",
+          "type": "number"
+        },
+        "settled_picks_count": {
+          "minimum": 0,
+          "title": "Settled Picks Count",
+          "type": "integer"
+        },
+        "win_rate": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bankroll_reference",
+        "cumulative_pnl_units",
+        "roi_pct",
+        "win_rate",
+        "avg_clv_pct",
+        "brier_score",
+        "active_units",
+        "active_exposure_pct",
+        "settled_picks_count"
+      ],
+      "title": "PortfolioKPIs",
+      "type": "object"
+    },
+    "PortfolioLegSummary": {
+      "additionalProperties": false,
+      "description": "Individual leg within a portfolio single or correlated parlay entry.",
+      "properties": {
+        "book_implied_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Book Implied Prob",
+          "type": "number"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "leg_id": {
+          "title": "Leg Id",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "model_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Model Prob",
+          "type": "number"
+        },
+        "odds_american": {
+          "title": "Odds American",
+          "type": "integer"
+        },
+        "side": {
+          "enum": [
+            "over",
+            "under",
+            "home",
+            "away"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "leg_id",
+        "game_id",
+        "matchup_label",
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "market_type",
+        "stat_key",
+        "stat_label",
+        "side",
+        "line",
+        "odds_american",
+        "model_prob",
+        "book_implied_prob"
+      ],
+      "title": "PortfolioLegSummary",
+      "type": "object"
+    },
+    "QuantHandoffLeg": {
+      "additionalProperties": false,
+      "description": "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "default": "player_prop",
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "QuantHandoffLeg",
+      "type": "object"
+    },
+    "QuantHandoffPayload": {
+      "additionalProperties": false,
+      "description": "One-tap simulation handoff payload linking Swipe Cards / Articles to Quant Lab.",
+      "properties": {
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "legs": {
+          "items": {
+            "$ref": "#/$defs/QuantHandoffLeg"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "title": "Legs",
+          "type": "array"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "suggested_kelly_fraction": {
+          "default": 0.25,
+          "maximum": 1.0,
+          "minimum": 0.05,
+          "title": "Suggested Kelly Fraction",
+          "type": "number"
+        }
+      },
+      "required": [
+        "league_id",
+        "game_id",
+        "matchup_label",
+        "legs",
+        "rationale"
+      ],
+      "title": "QuantHandoffPayload",
+      "type": "object"
+    },
+    "SparklinePoint": {
+      "additionalProperties": false,
+      "description": "Single point on a Swipe Card sparkline.",
+      "properties": {
+        "is_latest": {
+          "default": false,
+          "title": "Is Latest",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "SparklinePoint",
+      "type": "object"
+    },
+    "SwipeCard": {
+      "additionalProperties": false,
+      "description": "Micro-content 'Quick Hit' card for the spring-physics Swipe Deck.",
+      "properties": {
+        "anomaly_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anomaly Id"
+        },
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "MISPRICED_PROP",
+            "CORRELATION_EDGE",
+            "REGRESSION_ALERT",
+            "HISTORICAL_ANOMALY",
+            "SLATE_SHOCK"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "confidence_score": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Confidence Score",
+          "type": "number"
+        },
+        "correlation_lift_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Lift Pct"
+        },
+        "created_at_utc": {
+          "format": "date-time",
+          "title": "Created At Utc",
+          "type": "string"
+        },
+        "delta_direction": {
+          "enum": [
+            "up",
+            "down",
+            "neutral"
+          ],
+          "title": "Delta Direction",
+          "type": "string"
+        },
+        "delta_pill": {
+          "title": "Delta Pill",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "fact_audit": {
+          "$ref": "#/$defs/FactAuditResult"
+        },
+        "game_id": {
+          "title": "Game Id",
+          "type": "string"
+        },
+        "generation_mode": {
+          "enum": [
+            "gemini",
+            "deterministic"
+          ],
+          "title": "Generation Mode",
+          "type": "string"
+        },
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "hero_stat": {
+          "title": "Hero Stat",
+          "type": "string"
+        },
+        "hero_stat_label": {
+          "title": "Hero Stat Label",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "quant_handoff": {
+          "$ref": "#/$defs/QuantHandoffPayload"
+        },
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "sharp_take": {
+          "title": "Sharp Take",
+          "type": "string"
+        },
+        "sparkline_series": {
+          "items": {
+            "$ref": "#/$defs/SparklinePoint"
+          },
+          "minItems": 3,
+          "title": "Sparkline Series",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "published",
+            "rejected_ungrounded",
+            "draft"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        },
+        "week_or_slate": {
+          "title": "Week Or Slate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card_id",
+        "league_id",
+        "season",
+        "week_or_slate",
+        "category",
+        "game_id",
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "hero_stat",
+        "hero_stat_label",
+        "delta_pill",
+        "delta_direction",
+        "headline",
+        "sharp_take",
+        "sparkline_series",
+        "confidence_score",
+        "ev_pct",
+        "quant_handoff",
+        "fact_audit",
+        "generation_mode",
+        "status",
+        "created_at_utc"
+      ],
+      "title": "SwipeCard",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Payload for `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl`.",
+  "properties": {
+    "featured_story": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArticleSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "generated_at_utc": {
+      "format": "date-time",
+      "title": "Generated At Utc",
+      "type": "string"
+    },
+    "latest_run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PipelineRunLog"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "portfolio_kpis": {
+      "$ref": "#/$defs/PortfolioKPIs"
+    },
+    "quick_hits_preview": {
+      "items": {
+        "$ref": "#/$defs/SwipeCard"
+      },
+      "title": "Quick Hits Preview",
+      "type": "array"
+    },
+    "sport": {
+      "enum": [
+        "all",
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "Sport",
+      "type": "string"
+    },
+    "top_correlated_edges": {
+      "items": {
+        "$ref": "#/$defs/PortfolioEntry"
+      },
+      "title": "Top Correlated Edges",
+      "type": "array"
+    },
+    "upcoming_games": {
+      "items": {
+        "$ref": "#/$defs/NormalizedGame"
+      },
+      "title": "Upcoming Games",
+      "type": "array"
+    }
+  },
+  "required": [
+    "sport",
+    "generated_at_utc",
+    "portfolio_kpis",
+    "quick_hits_preview",
+    "top_correlated_edges",
+    "upcoming_games"
+  ],
+  "title": "CommandCenterResponse",
+  "type": "object"
+}

@@ -1,0 +1,358 @@
+{
+  "$defs": {
+    "CalibrationBin": {
+      "additionalProperties": false,
+      "description": "Predicted probability vs. empirical hit rate reliability bucket.",
+      "properties": {
+        "bucket_label": {
+          "title": "Bucket Label",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "empirical_win_rate": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Empirical Win Rate",
+          "type": "number"
+        },
+        "predicted_mean_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Predicted Mean Prob",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bucket_label",
+        "predicted_mean_prob",
+        "empirical_win_rate",
+        "count"
+      ],
+      "title": "CalibrationBin",
+      "type": "object"
+    },
+    "EquityPoint": {
+      "additionalProperties": false,
+      "description": "Single point on the cumulative bankroll / PnL equity curve.",
+      "properties": {
+        "bankroll_value": {
+          "title": "Bankroll Value",
+          "type": "number"
+        },
+        "clv_pct": {
+          "title": "Clv Pct",
+          "type": "number"
+        },
+        "cumulative_units": {
+          "title": "Cumulative Units",
+          "type": "number"
+        },
+        "date_label": {
+          "title": "Date Label",
+          "type": "string"
+        },
+        "drawdown_pct": {
+          "title": "Drawdown Pct",
+          "type": "number"
+        },
+        "league_id": {
+          "enum": [
+            "all",
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date_label",
+        "league_id",
+        "cumulative_units",
+        "bankroll_value",
+        "drawdown_pct",
+        "clv_pct"
+      ],
+      "title": "EquityPoint",
+      "type": "object"
+    },
+    "PerformanceBreakdownItem": {
+      "additionalProperties": false,
+      "description": "ROI, CLV, and Win Rate breakdown by league or portfolio tier.",
+      "properties": {
+        "avg_clv_pct": {
+          "title": "Avg Clv Pct",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "picks_count": {
+          "minimum": 0,
+          "title": "Picks Count",
+          "type": "integer"
+        },
+        "pnl_units": {
+          "title": "Pnl Units",
+          "type": "number"
+        },
+        "roi_pct": {
+          "title": "Roi Pct",
+          "type": "number"
+        },
+        "win_rate": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "picks_count",
+        "win_rate",
+        "roi_pct",
+        "avg_clv_pct",
+        "pnl_units"
+      ],
+      "title": "PerformanceBreakdownItem",
+      "type": "object"
+    },
+    "PortfolioKPIs": {
+      "additionalProperties": false,
+      "description": "Aggregated portfolio telemetry KPIs for Command Center and Portfolio views.",
+      "properties": {
+        "active_exposure_pct": {
+          "maximum": 18.0001,
+          "minimum": 0.0,
+          "title": "Active Exposure Pct",
+          "type": "number"
+        },
+        "active_units": {
+          "minimum": 0.0,
+          "title": "Active Units",
+          "type": "number"
+        },
+        "avg_clv_pct": {
+          "title": "Avg Clv Pct",
+          "type": "number"
+        },
+        "bankroll_reference": {
+          "exclusiveMinimum": 0.0,
+          "title": "Bankroll Reference",
+          "type": "number"
+        },
+        "brier_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Brier Score",
+          "type": "number"
+        },
+        "cumulative_pnl_units": {
+          "title": "Cumulative Pnl Units",
+          "type": "number"
+        },
+        "max_slate_exposure_cap_pct": {
+          "default": 18.0,
+          "title": "Max Slate Exposure Cap Pct",
+          "type": "number"
+        },
+        "roi_pct": {
+          "title": "Roi Pct",
+          "type": "number"
+        },
+        "settled_picks_count": {
+          "minimum": 0,
+          "title": "Settled Picks Count",
+          "type": "integer"
+        },
+        "win_rate": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Win Rate",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bankroll_reference",
+        "cumulative_pnl_units",
+        "roi_pct",
+        "win_rate",
+        "avg_clv_pct",
+        "brier_score",
+        "active_units",
+        "active_exposure_pct",
+        "settled_picks_count"
+      ],
+      "title": "PortfolioKPIs",
+      "type": "object"
+    },
+    "SettledPickRecord": {
+      "additionalProperties": false,
+      "description": "Graded historical portfolio entry for ledger auditing.",
+      "properties": {
+        "clv_pct": {
+          "title": "Clv Pct",
+          "type": "number"
+        },
+        "entry_american_odds": {
+          "title": "Entry American Odds",
+          "type": "integer"
+        },
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "matchup_label": {
+          "title": "Matchup Label",
+          "type": "string"
+        },
+        "model_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Model Prob",
+          "type": "number"
+        },
+        "pnl_units": {
+          "title": "Pnl Units",
+          "type": "number"
+        },
+        "recommended_units": {
+          "title": "Recommended Units",
+          "type": "number"
+        },
+        "settled_at_utc": {
+          "format": "date-time",
+          "title": "Settled At Utc",
+          "type": "string"
+        },
+        "settlement_status": {
+          "enum": [
+            "won",
+            "lost",
+            "push",
+            "void"
+          ],
+          "title": "Settlement Status",
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "core_single",
+            "correlated_parlay",
+            "asymmetric_longshot"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "league_id",
+        "tier",
+        "matchup_label",
+        "title",
+        "entry_american_odds",
+        "model_prob",
+        "clv_pct",
+        "recommended_units",
+        "settlement_status",
+        "pnl_units",
+        "settled_at_utc"
+      ],
+      "title": "SettledPickRecord",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Payload for `GET /api/v1/portfolio/performance`.",
+  "properties": {
+    "by_league": {
+      "items": {
+        "$ref": "#/$defs/PerformanceBreakdownItem"
+      },
+      "title": "By League",
+      "type": "array"
+    },
+    "by_tier": {
+      "items": {
+        "$ref": "#/$defs/PerformanceBreakdownItem"
+      },
+      "title": "By Tier",
+      "type": "array"
+    },
+    "calibration_bins": {
+      "items": {
+        "$ref": "#/$defs/CalibrationBin"
+      },
+      "title": "Calibration Bins",
+      "type": "array"
+    },
+    "equity_curve": {
+      "items": {
+        "$ref": "#/$defs/EquityPoint"
+      },
+      "title": "Equity Curve",
+      "type": "array"
+    },
+    "kpis": {
+      "$ref": "#/$defs/PortfolioKPIs"
+    },
+    "settled_ledger": {
+      "items": {
+        "$ref": "#/$defs/SettledPickRecord"
+      },
+      "title": "Settled Ledger",
+      "type": "array"
+    },
+    "sport": {
+      "enum": [
+        "all",
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "Sport",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sport",
+    "kpis",
+    "equity_curve",
+    "calibration_bins",
+    "by_league",
+    "by_tier",
+    "settled_ledger"
+  ],
+  "title": "PortfolioPerformanceResponse",
+  "type": "object"
+}

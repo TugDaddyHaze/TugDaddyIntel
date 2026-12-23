@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Request payload for `POST /api/v1/ops/trigger`.",
+  "properties": {
+    "mode": {
+      "default": "replay",
+      "enum": [
+        "auto",
+        "live",
+        "replay"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "sport": {
+      "default": "all",
+      "enum": [
+        "all",
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "Sport",
+      "type": "string"
+    }
+  },
+  "title": "OpsTriggerRequest",
+  "type": "object"
+}

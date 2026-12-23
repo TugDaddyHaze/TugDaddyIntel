@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Typed NBA advanced & box metric keys stored in `player_game_stats.sport_metrics`.",
+  "properties": {
+    "assists": {
+      "default": 0.0,
+      "title": "Assists",
+      "type": "number"
+    },
+    "blocks": {
+      "default": 0.0,
+      "title": "Blocks",
+      "type": "number"
+    },
+    "def_rating": {
+      "default": 0.0,
+      "title": "Def Rating",
+      "type": "number"
+    },
+    "fg_attempts": {
+      "default": 0.0,
+      "title": "Fg Attempts",
+      "type": "number"
+    },
+    "ft_attempts": {
+      "default": 0.0,
+      "title": "Ft Attempts",
+      "type": "number"
+    },
+    "is_b2b": {
+      "default": false,
+      "title": "Is B2B",
+      "type": "boolean"
+    },
+    "off_rating": {
+      "default": 0.0,
+      "title": "Off Rating",
+      "type": "number"
+    },
+    "pace": {
+      "default": 0.0,
+      "title": "Pace",
+      "type": "number"
+    },
+    "points": {
+      "default": 0.0,
+      "title": "Points",
+      "type": "number"
+    },
+    "potential_assists": {
+      "default": 0.0,
+      "title": "Potential Assists",
+      "type": "number"
+    },
+    "rebound_chances": {
+      "default": 0.0,
+      "title": "Rebound Chances",
+      "type": "number"
+    },
+    "rebounds": {
+      "default": 0.0,
+      "title": "Rebounds",
+      "type": "number"
+    },
+    "rest_days": {
+      "default": 1,
+      "title": "Rest Days",
+      "type": "integer"
+    },
+    "steals": {
+      "default": 0.0,
+      "title": "Steals",
+      "type": "number"
+    },
+    "threes_made": {
+      "default": 0.0,
+      "title": "Threes Made",
+      "type": "number"
+    },
+    "ts_pct": {
+      "default": 0.0,
+      "title": "Ts Pct",
+      "type": "number"
+    },
+    "turnovers": {
+      "default": 0.0,
+      "title": "Turnovers",
+      "type": "number"
+    },
+    "usage_pct": {
+      "default": 0.0,
+      "title": "Usage Pct",
+      "type": "number"
+    }
+  },
+  "title": "NBASportMetrics",
+  "type": "object"
+}

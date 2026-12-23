@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "PipelineRunLog": {
+      "additionalProperties": false,
+      "description": "Structured audit log of a complete autonomous pipeline execution.",
+      "properties": {
+        "anomalies_detected": {
+          "minimum": 0,
+          "title": "Anomalies Detected",
+          "type": "integer"
+        },
+        "articles_published": {
+          "minimum": 0,
+          "title": "Articles Published",
+          "type": "integer"
+        },
+        "cards_published": {
+          "minimum": 0,
+          "title": "Cards Published",
+          "type": "integer"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Message"
+        },
+        "fact_audit_pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Fact Audit Pass Rate",
+          "type": "number"
+        },
+        "finished_at_utc": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At Utc"
+        },
+        "league_scope": {
+          "enum": [
+            "all",
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Scope",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "auto",
+            "live",
+            "replay"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "picks_graded": {
+          "minimum": 0,
+          "title": "Picks Graded",
+          "type": "integer"
+        },
+        "portfolios_built": {
+          "minimum": 0,
+          "title": "Portfolios Built",
+          "type": "integer"
+        },
+        "records_ingested": {
+          "minimum": 0,
+          "title": "Records Ingested",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/PipelineStageMetric"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "started_at_utc": {
+          "format": "date-time",
+          "title": "Started At Utc",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "succeeded",
+            "partial",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "triggered_by": {
+          "enum": [
+            "cli",
+            "scheduler",
+            "github_actions",
+            "api_manual",
+            "startup"
+          ],
+          "title": "Triggered By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "league_scope",
+        "mode",
+        "triggered_by",
+        "started_at_utc",
+        "duration_ms",
+        "status",
+        "stages",
+        "records_ingested",
+        "picks_graded",
+        "portfolios_built",
+        "anomalies_detected",
+        "articles_published",
+        "cards_published",
+        "fact_audit_pass_rate"
+      ],
+      "title": "PipelineRunLog",
+      "type": "object"
+    },
+    "PipelineStageMetric": {
+      "additionalProperties": false,
+      "description": "Execution timing and volume metrics for a single DAG stage.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "duration_ms": {
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "records_processed": {
+          "minimum": 0,
+          "title": "Records Processed",
+          "type": "integer"
+        },
+        "stage_name": {
+          "title": "Stage Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "skipped",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage_name",
+        "status",
+        "duration_ms",
+        "records_processed"
+      ],
+      "title": "PipelineStageMetric",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Response payload for `POST /api/v1/ops/trigger`.",
+  "properties": {
+    "accepted": {
+      "title": "Accepted",
+      "type": "boolean"
+    },
+    "run": {
+      "$ref": "#/$defs/PipelineRunLog"
+    }
+  },
+  "required": [
+    "accepted",
+    "run"
+  ],
+  "title": "OpsTriggerResponse",
+  "type": "object"
+}

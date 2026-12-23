@@ -1,0 +1,263 @@
+{
+  "$defs": {
+    "DistributionBin": {
+      "additionalProperties": false,
+      "description": "Density comparison bin for Independent vs. Correlated Monte Carlo output.",
+      "properties": {
+        "bin_center": {
+          "title": "Bin Center",
+          "type": "number"
+        },
+        "correlated_density": {
+          "minimum": 0.0,
+          "title": "Correlated Density",
+          "type": "number"
+        },
+        "independent_density": {
+          "minimum": 0.0,
+          "title": "Independent Density",
+          "type": "number"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "bin_center",
+        "independent_density",
+        "correlated_density",
+        "label"
+      ],
+      "title": "DistributionBin",
+      "type": "object"
+    },
+    "SimulatedLegBreakdown": {
+      "additionalProperties": false,
+      "description": "Per-leg marginal hit probability and simulated quantiles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "marginal_hit_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Marginal Hit Prob",
+          "type": "number"
+        },
+        "side": {
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "simulated_mean": {
+          "title": "Simulated Mean",
+          "type": "number"
+        },
+        "simulated_p10": {
+          "title": "Simulated P10",
+          "type": "number"
+        },
+        "simulated_p90": {
+          "title": "Simulated P90",
+          "type": "number"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "stat_label",
+        "side",
+        "line",
+        "american_odds",
+        "marginal_hit_prob",
+        "simulated_mean",
+        "simulated_p10",
+        "simulated_p90"
+      ],
+      "title": "SimulatedLegBreakdown",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Output payload from the 25,000-draw Gaussian Copula simulator & Kelly engine.",
+  "properties": {
+    "book_implied_prob": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Book Implied Prob",
+      "type": "number"
+    },
+    "correlated_joint_prob": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Correlated Joint Prob",
+      "type": "number"
+    },
+    "correlation_lift_abs": {
+      "title": "Correlation Lift Abs",
+      "type": "number"
+    },
+    "correlation_lift_pct": {
+      "title": "Correlation Lift Pct",
+      "type": "number"
+    },
+    "correlation_matrix_used": {
+      "items": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Correlation Matrix Used",
+      "type": "array"
+    },
+    "distribution_bins": {
+      "items": {
+        "$ref": "#/$defs/DistributionBin"
+      },
+      "title": "Distribution Bins",
+      "type": "array"
+    },
+    "ev_pct": {
+      "title": "Ev Pct",
+      "type": "number"
+    },
+    "fair_american_odds": {
+      "title": "Fair American Odds",
+      "type": "integer"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "guardrail_caps_applied": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Guardrail Caps Applied",
+      "type": "array"
+    },
+    "independent_joint_prob": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Independent Joint Prob",
+      "type": "number"
+    },
+    "kelly_raw_pct": {
+      "minimum": 0.0,
+      "title": "Kelly Raw Pct",
+      "type": "number"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "leg_breakdown": {
+      "items": {
+        "$ref": "#/$defs/SimulatedLegBreakdown"
+      },
+      "title": "Leg Breakdown",
+      "type": "array"
+    },
+    "min_eigenvalue": {
+      "title": "Min Eigenvalue",
+      "type": "number"
+    },
+    "novig_implied_prob": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Novig Implied Prob",
+      "type": "number"
+    },
+    "num_simulations": {
+      "minimum": 1000,
+      "title": "Num Simulations",
+      "type": "integer"
+    },
+    "parlay_american_odds": {
+      "title": "Parlay American Odds",
+      "type": "integer"
+    },
+    "parlay_decimal_odds": {
+      "exclusiveMinimum": 1.0,
+      "title": "Parlay Decimal Odds",
+      "type": "number"
+    },
+    "recommended_stake_dollars": {
+      "minimum": 0.0,
+      "title": "Recommended Stake Dollars",
+      "type": "number"
+    },
+    "recommended_stake_pct": {
+      "maximum": 3.0001,
+      "minimum": 0.0,
+      "title": "Recommended Stake Pct",
+      "type": "number"
+    },
+    "recommended_units": {
+      "minimum": 0.0,
+      "title": "Recommended Units",
+      "type": "number"
+    },
+    "runtime_ms": {
+      "minimum": 0.0,
+      "title": "Runtime Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "league_id",
+    "game_id",
+    "num_simulations",
+    "independent_joint_prob",
+    "correlated_joint_prob",
+    "correlation_lift_pct",
+    "correlation_lift_abs",
+    "book_implied_prob",
+    "novig_implied_prob",
+    "parlay_american_odds",
+    "parlay_decimal_odds",
+    "fair_american_odds",
+    "ev_pct",
+    "kelly_raw_pct",
+    "recommended_stake_pct",
+    "recommended_stake_dollars",
+    "recommended_units",
+    "guardrail_caps_applied",
+    "distribution_bins",
+    "leg_breakdown",
+    "correlation_matrix_used",
+    "min_eigenvalue",
+    "runtime_ms"
+  ],
+  "title": "MonteCarloResult",
+  "type": "object"
+}

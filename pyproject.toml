@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sports-intel-platform"
+version = "0.1.0"
+description = "Autonomous Multi-Sport Intelligence, Quant Portfolio & Interactive Media Platform"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9.0",
+    "duckdb>=1.1.0",
+    "numpy>=2.0.0",
+    "scipy>=1.14.0",
+    "polars>=1.12.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+    "apscheduler>=3.10.4",
+    "python-dateutil>=2.9.0",
+]
+
+[project.optional-dependencies]
+connectors = [
+    "nflreadpy>=0.1.0",
+    "nba_api>=1.5.0",
+    "pybaseball>=2.2.7",
+]
+llm = [
+    "google-genai>=1.0.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "hypothesis>=6.115.0",
+    "jsonschema>=4.23.0",
+    "mypy>=1.13.0",
+    "ruff>=0.7.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["contracts*", "backend*", "automation*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "RUF"]
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["ANN001", "ANN201", "ANN202"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = [
+    "duckdb.*",
+    "scipy.*",
+    "polars.*",
+    "nflreadpy.*",
+    "nba_api.*",
+    "pybaseball.*",
+    "apscheduler.*",
+    "google.*",
+    "jsonschema.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"

@@ -1,0 +1,429 @@
+{
+  "$defs": {
+    "ArticleSummary": {
+      "additionalProperties": false,
+      "description": "Compact magazine card summary for `/api/v1/articles` and Command Center.",
+      "properties": {
+        "article_id": {
+          "title": "Article Id",
+          "type": "string"
+        },
+        "author_persona": {
+          "title": "Author Persona",
+          "type": "string"
+        },
+        "dek": {
+          "title": "Dek",
+          "type": "string"
+        },
+        "fact_audit_pass_rate": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Fact Audit Pass Rate",
+          "type": "number"
+        },
+        "hero_thesis": {
+          "title": "Hero Thesis",
+          "type": "string"
+        },
+        "key_stat_badges": {
+          "items": {
+            "$ref": "#/$defs/KeyStatBadge"
+          },
+          "title": "Key Stat Badges",
+          "type": "array"
+        },
+        "league_id": {
+          "enum": [
+            "nfl",
+            "nba",
+            "mlb",
+            "nhl"
+          ],
+          "title": "League Id",
+          "type": "string"
+        },
+        "preview_chart": {
+          "$ref": "#/$defs/ChartStateDirective"
+        },
+        "published_at_utc": {
+          "format": "date-time",
+          "title": "Published At Utc",
+          "type": "string"
+        },
+        "reading_time_min": {
+          "minimum": 1,
+          "title": "Reading Time Min",
+          "type": "integer"
+        },
+        "season": {
+          "title": "Season",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "week_or_slate": {
+          "title": "Week Or Slate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "article_id",
+        "slug",
+        "league_id",
+        "season",
+        "week_or_slate",
+        "title",
+        "dek",
+        "hero_thesis",
+        "author_persona",
+        "reading_time_min",
+        "key_stat_badges",
+        "preview_chart",
+        "fact_audit_pass_rate",
+        "published_at_utc"
+      ],
+      "title": "ArticleSummary",
+      "type": "object"
+    },
+    "AxisFocus": {
+      "additionalProperties": false,
+      "description": "Optional axis viewport bounds for animated chart zooming across narrative steps.",
+      "properties": {
+        "x_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X Max"
+        },
+        "x_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X Min"
+        },
+        "y_max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Max"
+        },
+        "y_min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Min"
+        }
+      },
+      "title": "AxisFocus",
+      "type": "object"
+    },
+    "ChartAnnotation": {
+      "additionalProperties": false,
+      "description": "Text callout pinned to coordinates on a Scrollytelling chart stage.",
+      "properties": {
+        "emphasis": {
+          "default": "primary",
+          "enum": [
+            "primary",
+            "secondary",
+            "warning"
+          ],
+          "title": "Emphasis",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "label",
+        "x",
+        "y"
+      ],
+      "title": "ChartAnnotation",
+      "type": "object"
+    },
+    "ChartDataPoint": {
+      "additionalProperties": false,
+      "description": "Universal plotted data point for Scrollytelling and Anomaly charts.",
+      "properties": {
+        "group": {
+          "default": "peer",
+          "title": "Group",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "is_highlight": {
+          "default": false,
+          "title": "Is Highlight",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "meta": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Meta",
+          "type": "object"
+        },
+        "secondary_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Value"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "x",
+        "y"
+      ],
+      "title": "ChartDataPoint",
+      "type": "object"
+    },
+    "ChartStateDirective": {
+      "additionalProperties": false,
+      "description": "Directive controlling the sticky Scrollytelling chart state for one narrative step.",
+      "properties": {
+        "annotation_callouts": {
+          "items": {
+            "$ref": "#/$defs/ChartAnnotation"
+          },
+          "title": "Annotation Callouts",
+          "type": "array"
+        },
+        "axis_focus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AxisFocus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chart_type": {
+          "enum": [
+            "scatter_quadrant",
+            "rolling_trend",
+            "distribution_ridge",
+            "correlation_heatmap",
+            "split_bar"
+          ],
+          "title": "Chart Type",
+          "type": "string"
+        },
+        "dataset": {
+          "items": {
+            "$ref": "#/$defs/ChartDataPoint"
+          },
+          "title": "Dataset",
+          "type": "array"
+        },
+        "highlight_entities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Highlight Entities",
+          "type": "array"
+        },
+        "reference_line_x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Line X"
+        },
+        "reference_line_y": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Line Y"
+        },
+        "subtitle": {
+          "title": "Subtitle",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "x_label": {
+          "title": "X Label",
+          "type": "string"
+        },
+        "y_label": {
+          "title": "Y Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chart_type",
+        "title",
+        "subtitle",
+        "x_label",
+        "y_label",
+        "dataset",
+        "highlight_entities"
+      ],
+      "title": "ChartStateDirective",
+      "type": "object"
+    },
+    "KeyStatBadge": {
+      "additionalProperties": false,
+      "description": "Compact metric highlight badge displayed in article headers.",
+      "properties": {
+        "delta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delta"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "KeyStatBadge",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Payload for `GET /api/v1/articles`.",
+  "properties": {
+    "articles": {
+      "items": {
+        "$ref": "#/$defs/ArticleSummary"
+      },
+      "title": "Articles",
+      "type": "array"
+    },
+    "sport": {
+      "enum": [
+        "all",
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "Sport",
+      "type": "string"
+    },
+    "total": {
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "sport",
+    "total",
+    "articles"
+  ],
+  "title": "ArticleListResponse",
+  "type": "object"
+}

@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Unified game schedule & scoreboard record across NFL, NBA, MLB, and NHL.",
+  "properties": {
+    "away_score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Away Score"
+    },
+    "away_team_abbr": {
+      "title": "Away Team Abbr",
+      "type": "string"
+    },
+    "away_team_id": {
+      "title": "Away Team Id",
+      "type": "string"
+    },
+    "away_team_name": {
+      "title": "Away Team Name",
+      "type": "string"
+    },
+    "context": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "home_score": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Home Score"
+    },
+    "home_team_abbr": {
+      "title": "Home Team Abbr",
+      "type": "string"
+    },
+    "home_team_id": {
+      "title": "Home Team Id",
+      "type": "string"
+    },
+    "home_team_name": {
+      "title": "Home Team Name",
+      "type": "string"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "season": {
+      "maximum": 2100,
+      "minimum": 2000,
+      "title": "Season",
+      "type": "integer"
+    },
+    "season_type": {
+      "default": "REG",
+      "enum": [
+        "PRE",
+        "REG",
+        "POST"
+      ],
+      "title": "Season Type",
+      "type": "string"
+    },
+    "source": {
+      "default": "replay",
+      "title": "Source",
+      "type": "string"
+    },
+    "start_time_utc": {
+      "format": "date-time",
+      "title": "Start Time Utc",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scheduled",
+        "in_progress",
+        "final",
+        "postponed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "venue": {
+      "title": "Venue",
+      "type": "string"
+    },
+    "weather": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Weather",
+      "type": "object"
+    },
+    "week_or_slate": {
+      "title": "Week Or Slate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "game_id",
+    "league_id",
+    "season",
+    "week_or_slate",
+    "start_time_utc",
+    "status",
+    "venue",
+    "home_team_id",
+    "away_team_id",
+    "home_team_abbr",
+    "away_team_abbr",
+    "home_team_name",
+    "away_team_name"
+  ],
+  "title": "NormalizedGame",
+  "type": "object"
+}

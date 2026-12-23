@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Typed NFL advanced & box metric keys stored in `player_game_stats.sport_metrics`.",
+  "properties": {
+    "air_yards": {
+      "default": 0.0,
+      "title": "Air Yards",
+      "type": "number"
+    },
+    "cpoe": {
+      "default": 0.0,
+      "title": "Cpoe",
+      "type": "number"
+    },
+    "epa_per_play": {
+      "default": 0.0,
+      "title": "Epa Per Play",
+      "type": "number"
+    },
+    "opp_blitz_rate": {
+      "default": 0.0,
+      "title": "Opp Blitz Rate",
+      "type": "number"
+    },
+    "opp_man_coverage_rate": {
+      "default": 0.0,
+      "title": "Opp Man Coverage Rate",
+      "type": "number"
+    },
+    "pass_rush_win_rate": {
+      "default": 0.0,
+      "title": "Pass Rush Win Rate",
+      "type": "number"
+    },
+    "passing_attempts": {
+      "default": 0.0,
+      "title": "Passing Attempts",
+      "type": "number"
+    },
+    "passing_tds": {
+      "default": 0.0,
+      "title": "Passing Tds",
+      "type": "number"
+    },
+    "passing_yards": {
+      "default": 0.0,
+      "title": "Passing Yards",
+      "type": "number"
+    },
+    "receiving_yards": {
+      "default": 0.0,
+      "title": "Receiving Yards",
+      "type": "number"
+    },
+    "receptions": {
+      "default": 0.0,
+      "title": "Receptions",
+      "type": "number"
+    },
+    "red_zone_touches": {
+      "default": 0.0,
+      "title": "Red Zone Touches",
+      "type": "number"
+    },
+    "rushing_attempts": {
+      "default": 0.0,
+      "title": "Rushing Attempts",
+      "type": "number"
+    },
+    "rushing_yards": {
+      "default": 0.0,
+      "title": "Rushing Yards",
+      "type": "number"
+    },
+    "snap_pct": {
+      "default": 0.0,
+      "title": "Snap Pct",
+      "type": "number"
+    },
+    "target_share": {
+      "default": 0.0,
+      "title": "Target Share",
+      "type": "number"
+    },
+    "targets": {
+      "default": 0.0,
+      "title": "Targets",
+      "type": "number"
+    },
+    "wopr": {
+      "default": 0.0,
+      "title": "Wopr",
+      "type": "number"
+    }
+  },
+  "title": "NFLSportMetrics",
+  "type": "object"
+}

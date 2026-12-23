@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "ParlayLegInput": {
+      "additionalProperties": false,
+      "description": "Single leg input to the Gaussian Copula Monte Carlo simulator.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "ParlayLegInput",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Request payload for `POST /api/v1/quant/simulate`.",
+  "properties": {
+    "bankroll": {
+      "default": 10000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Bankroll",
+      "type": "number"
+    },
+    "custom_correlation_matrix": {
+      "anyOf": [
+        {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Custom Correlation Matrix"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "kelly_fraction": {
+      "default": 0.25,
+      "maximum": 1.0,
+      "minimum": 0.05,
+      "title": "Kelly Fraction",
+      "type": "number"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "legs": {
+      "items": {
+        "$ref": "#/$defs/ParlayLegInput"
+      },
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Legs",
+      "type": "array"
+    },
+    "num_simulations": {
+      "default": 25000,
+      "maximum": 100000,
+      "minimum": 1000,
+      "title": "Num Simulations",
+      "type": "integer"
+    },
+    "parlay_american_odds": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parlay American Odds"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    }
+  },
+  "required": [
+    "league_id",
+    "game_id",
+    "legs"
+  ],
+  "title": "MonteCarloRequest",
+  "type": "object"
+}

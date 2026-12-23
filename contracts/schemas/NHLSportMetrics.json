@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Typed NHL micro-stat & box metric keys stored in `player_game_stats.sport_metrics`.",
+  "properties": {
+    "assists": {
+      "default": 0.0,
+      "title": "Assists",
+      "type": "number"
+    },
+    "blocked_shots": {
+      "default": 0.0,
+      "title": "Blocked Shots",
+      "type": "number"
+    },
+    "corsi_pct": {
+      "default": 50.0,
+      "title": "Corsi Pct",
+      "type": "number"
+    },
+    "fenwick_pct": {
+      "default": 50.0,
+      "title": "Fenwick Pct",
+      "type": "number"
+    },
+    "goalie_gsax": {
+      "default": 0.0,
+      "title": "Goalie Gsax",
+      "type": "number"
+    },
+    "goals": {
+      "default": 0.0,
+      "title": "Goals",
+      "type": "number"
+    },
+    "goals_against": {
+      "default": 0.0,
+      "title": "Goals Against",
+      "type": "number"
+    },
+    "high_danger_chances": {
+      "default": 0.0,
+      "title": "High Danger Chances",
+      "type": "number"
+    },
+    "hits": {
+      "default": 0.0,
+      "title": "Hits",
+      "type": "number"
+    },
+    "pp_toi_share": {
+      "default": 0.0,
+      "title": "Pp Toi Share",
+      "type": "number"
+    },
+    "saves": {
+      "default": 0.0,
+      "title": "Saves",
+      "type": "number"
+    },
+    "shots_on_goal": {
+      "default": 0.0,
+      "title": "Shots On Goal",
+      "type": "number"
+    },
+    "toi_minutes": {
+      "default": 0.0,
+      "title": "Toi Minutes",
+      "type": "number"
+    },
+    "xg": {
+      "default": 0.0,
+      "title": "Xg",
+      "type": "number"
+    },
+    "xgf_pct": {
+      "default": 50.0,
+      "title": "Xgf Pct",
+      "type": "number"
+    }
+  },
+  "title": "NHLSportMetrics",
+  "type": "object"
+}

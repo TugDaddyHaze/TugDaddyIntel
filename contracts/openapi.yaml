@@ -1,0 +1,3461 @@
+# AUTO-GENERATED FILE — DO NOT EDIT MANUALLY.
+# Source of truth: contracts/models.py
+# Regenerate with: python3 contracts/generate_contracts.py
+openapi: "3.1.0"
+info:
+  title: "Obsidian Telemetry — Multi-Sport Intelligence & Quant Platform API"
+  version: "1.0.0"
+  description: "Locked REST API contract covering Command Center telemetry, Swipe Deck micro-content, Scrollytelling editorial articles, 3-tier weekly portfolios, Gaussian Copula Monte Carlo simulation, and autonomous pipeline operations."
+servers:
+  - url: "http://127.0.0.1:8000"
+    description: Local FastAPI Gateway
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      summary: Readiness probe
+      tags:
+        - Ops
+      responses:
+        "200":
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  db_ready:
+                    type: boolean
+                required:
+                  - status
+                  - db_ready
+  /api/v1/command-center:
+    get:
+      operationId: getCommandCenter
+      summary: Get Command Center Bento Grid telemetry payload
+      tags:
+        - Command Center
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+      responses:
+        "200":
+          description: Aggregated Command Center payload for active sport filter.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommandCenterResponse"
+  /api/v1/swipe-deck:
+    get:
+      operationId: getSwipeDeck
+      summary: Get published Swipe Deck micro-content cards
+      tags:
+        - Editorial
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+        - name: category
+          in: query
+          required: false
+          description: Optional card category filter.
+          schema:
+            type: string
+            enum:
+              - MISPRICED_PROP
+              - CORRELATION_EDGE
+              - REGRESSION_ALERT
+              - HISTORICAL_ANOMALY
+              - SLATE_SHOCK
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: "Published, fact-grounded Swipe Deck cards."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SwipeDeckResponse"
+  /api/v1/articles:
+    get:
+      operationId: listArticles
+      summary: List published Scrollytelling editorial stories
+      tags:
+        - Editorial
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Magazine index of published Scrollytelling stories.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArticleListResponse"
+  "/api/v1/articles/{slug}":
+    get:
+      operationId: getArticleBySlug
+      summary: Retrieve a single published Scrollytelling article
+      tags:
+        - Editorial
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Complete multi-chapter Scrollytelling article with chart directives.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScrollytellingArticle"
+        "404":
+          description: Published article not found.
+  /api/v1/portfolio/current:
+    get:
+      operationId: getCurrentPortfolio
+      summary: Get active 3-tier weekly slate portfolios
+      tags:
+        - Portfolio
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+      responses:
+        "200":
+          description: Active portfolios with exposure guardrails and KPIs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioCurrentResponse"
+  /api/v1/portfolio/performance:
+    get:
+      operationId: getPortfolioPerformance
+      summary: "Get historical ROI, CLV, equity curve, and Brier calibration"
+      tags:
+        - Portfolio
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+      responses:
+        "200":
+          description: Historical graded performance telemetry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioPerformanceResponse"
+  /api/v1/quant/correlations:
+    get:
+      operationId: getGameCorrelations
+      summary: Get shrunk PSD empirical correlation matrix and candidate legs
+      tags:
+        - Quant Lab
+      parameters:
+        - name: sport
+          in: query
+          required: false
+          description: Filter by league or aggregate across all four leagues.
+          schema:
+            type: string
+            enum:
+              - all
+              - nfl
+              - nba
+              - mlb
+              - nhl
+            default: all
+        - name: game_id
+          in: query
+          required: false
+          description: Optional specific game_id; defaults to featured game.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "PSD correlation matrix, game selector list, and selectable legs."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CorrelationsResponse"
+        "404":
+          description: No matching game found.
+  /api/v1/quant/simulate:
+    post:
+      operationId: simulateParlay
+      summary: "Run 25,000-draw Gaussian Copula Monte Carlo parlay simulation"
+      tags:
+        - Quant Lab
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonteCarloRequest"
+      responses:
+        "200":
+          description: "Correlated vs. independent probabilities, EV%, and Kelly sizing."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonteCarloResult"
+        "422":
+          description: Invalid simulation request payload.
+  /api/v1/ops/status:
+    get:
+      operationId: getOpsStatus
+      summary: "Get autonomous pipeline health, league freshness, and run logs"
+      tags:
+        - Ops
+      responses:
+        "200":
+          description: Pipeline telemetry and warehouse freshness summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpsStatusResponse"
+  /api/v1/ops/trigger:
+    post:
+      operationId: triggerPipelineRun
+      summary: Trigger an idempotent autonomous pipeline cycle
+      tags:
+        - Ops
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpsTriggerRequest"
+      responses:
+        "200":
+          description: Completed or accepted pipeline execution log.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpsTriggerResponse"
+components:
+  schemas:
+    AnomalyBrief:
+      additionalProperties: false
+      description: Fact-locked statistical discovery packet produced by the Anomaly Hunter.
+      properties:
+        anomaly_id:
+          title: Anomaly Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        anomaly_type:
+          enum:
+            - Z_SCORE_OUTLIER
+            - REGRESSION_DIVERGENCE
+            - MATCHUP_CHASM
+            - STREAK_OR_SPLIT_SHOCK
+          title: Anomaly Type
+          type: string
+        entity_type:
+          enum:
+            - player
+            - team
+            - matchup
+          title: Entity Type
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        opponent_abbr:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Opponent Abbr
+        game_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Game Id
+        metric_key:
+          title: Metric Key
+          type: string
+        metric_label:
+          title: Metric Label
+          type: string
+        window_label:
+          title: Window Label
+          type: string
+        observed_value:
+          title: Observed Value
+          type: number
+        baseline_value:
+          title: Baseline Value
+          type: number
+        expected_value:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Expected Value
+        z_score:
+          title: Z Score
+          type: number
+        percentile:
+          maximum: 100.0
+          minimum: 0.0
+          title: Percentile
+          type: number
+        sample_size:
+          minimum: 1
+          title: Sample Size
+          type: integer
+        severity_score:
+          maximum: 100.0
+          minimum: 0.0
+          title: Severity Score
+          type: number
+        headline_seed:
+          title: Headline Seed
+          type: string
+        verified_facts:
+          items:
+            $ref: "#/components/schemas/VerifiedNumericFact"
+          title: Verified Facts
+          type: array
+        chart_dataset:
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+          title: Chart Dataset
+          type: array
+        candidate_legs:
+          items:
+            $ref: "#/components/schemas/QuantHandoffLeg"
+          title: Candidate Legs
+          type: array
+        detected_at_utc:
+          format: date-time
+          title: Detected At Utc
+          type: string
+      required:
+        - anomaly_id
+        - league_id
+        - season
+        - week_or_slate
+        - anomaly_type
+        - entity_type
+        - entity_id
+        - entity_name
+        - team_abbr
+        - metric_key
+        - metric_label
+        - window_label
+        - observed_value
+        - baseline_value
+        - z_score
+        - percentile
+        - sample_size
+        - severity_score
+        - headline_seed
+        - verified_facts
+        - chart_dataset
+        - candidate_legs
+        - detected_at_utc
+      title: AnomalyBrief
+      type: object
+    ArticleListResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/articles`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        total:
+          minimum: 0
+          title: Total
+          type: integer
+        articles:
+          items:
+            $ref: "#/components/schemas/ArticleSummary"
+          title: Articles
+          type: array
+      required:
+        - sport
+        - total
+        - articles
+      title: ArticleListResponse
+      type: object
+    ArticleSummary:
+      additionalProperties: false
+      description: "Compact magazine card summary for `/api/v1/articles` and Command Center."
+      properties:
+        article_id:
+          title: Article Id
+          type: string
+        slug:
+          title: Slug
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        title:
+          title: Title
+          type: string
+        dek:
+          title: Dek
+          type: string
+        hero_thesis:
+          title: Hero Thesis
+          type: string
+        author_persona:
+          title: Author Persona
+          type: string
+        reading_time_min:
+          minimum: 1
+          title: Reading Time Min
+          type: integer
+        key_stat_badges:
+          items:
+            $ref: "#/components/schemas/KeyStatBadge"
+          title: Key Stat Badges
+          type: array
+        preview_chart:
+          $ref: "#/components/schemas/ChartStateDirective"
+        fact_audit_pass_rate:
+          maximum: 100.0
+          minimum: 0.0
+          title: Fact Audit Pass Rate
+          type: number
+        published_at_utc:
+          format: date-time
+          title: Published At Utc
+          type: string
+      required:
+        - article_id
+        - slug
+        - league_id
+        - season
+        - week_or_slate
+        - title
+        - dek
+        - hero_thesis
+        - author_persona
+        - reading_time_min
+        - key_stat_badges
+        - preview_chart
+        - fact_audit_pass_rate
+        - published_at_utc
+      title: ArticleSummary
+      type: object
+    AxisFocus:
+      additionalProperties: false
+      description: Optional axis viewport bounds for animated chart zooming across narrative steps.
+      properties:
+        x_min:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: X Min
+        x_max:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: X Max
+        y_min:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Y Min
+        y_max:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Y Max
+      title: AxisFocus
+      type: object
+    CalibrationBin:
+      additionalProperties: false
+      description: Predicted probability vs. empirical hit rate reliability bucket.
+      properties:
+        bucket_label:
+          title: Bucket Label
+          type: string
+        predicted_mean_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Predicted Mean Prob
+          type: number
+        empirical_win_rate:
+          maximum: 1.0
+          minimum: 0.0
+          title: Empirical Win Rate
+          type: number
+        count:
+          minimum: 0
+          title: Count
+          type: integer
+      required:
+        - bucket_label
+        - predicted_mean_prob
+        - empirical_win_rate
+        - count
+      title: CalibrationBin
+      type: object
+    ChartAnnotation:
+      additionalProperties: false
+      description: Text callout pinned to coordinates on a Scrollytelling chart stage.
+      properties:
+        label:
+          title: Label
+          type: string
+        x:
+          title: X
+          type: number
+        y:
+          title: Y
+          type: number
+        emphasis:
+          default: primary
+          enum:
+            - primary
+            - secondary
+            - warning
+          title: Emphasis
+          type: string
+      required:
+        - label
+        - x
+        - y
+      title: ChartAnnotation
+      type: object
+    ChartDataPoint:
+      additionalProperties: false
+      description: Universal plotted data point for Scrollytelling and Anomaly charts.
+      properties:
+        id:
+          title: Id
+          type: string
+        label:
+          title: Label
+          type: string
+        x:
+          title: X
+          type: number
+        y:
+          title: Y
+          type: number
+        group:
+          default: peer
+          title: Group
+          type: string
+        secondary_value:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Secondary Value
+        is_highlight:
+          default: false
+          title: Is Highlight
+          type: boolean
+        meta:
+          additionalProperties:
+            anyOf:
+              - type: string
+              - type: number
+              - type: integer
+              - type: boolean
+              - type: "null"
+          title: Meta
+          type: object
+      required:
+        - id
+        - label
+        - x
+        - y
+      title: ChartDataPoint
+      type: object
+    ChartStateDirective:
+      additionalProperties: false
+      description: Directive controlling the sticky Scrollytelling chart state for one narrative step.
+      properties:
+        chart_type:
+          enum:
+            - scatter_quadrant
+            - rolling_trend
+            - distribution_ridge
+            - correlation_heatmap
+            - split_bar
+          title: Chart Type
+          type: string
+        title:
+          title: Title
+          type: string
+        subtitle:
+          title: Subtitle
+          type: string
+        x_label:
+          title: X Label
+          type: string
+        y_label:
+          title: Y Label
+          type: string
+        dataset:
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+          title: Dataset
+          type: array
+        highlight_entities:
+          items:
+            type: string
+          title: Highlight Entities
+          type: array
+        annotation_callouts:
+          items:
+            $ref: "#/components/schemas/ChartAnnotation"
+          title: Annotation Callouts
+          type: array
+        axis_focus:
+          anyOf:
+            - $ref: "#/components/schemas/AxisFocus"
+            - type: "null"
+          default: null
+        reference_line_x:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Reference Line X
+        reference_line_y:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Reference Line Y
+      required:
+        - chart_type
+        - title
+        - subtitle
+        - x_label
+        - y_label
+        - dataset
+        - highlight_entities
+      title: ChartStateDirective
+      type: object
+    CommandCenterResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        generated_at_utc:
+          format: date-time
+          title: Generated At Utc
+          type: string
+        featured_story:
+          anyOf:
+            - $ref: "#/components/schemas/ArticleSummary"
+            - type: "null"
+          default: null
+        portfolio_kpis:
+          $ref: "#/components/schemas/PortfolioKPIs"
+        quick_hits_preview:
+          items:
+            $ref: "#/components/schemas/SwipeCard"
+          title: Quick Hits Preview
+          type: array
+        top_correlated_edges:
+          items:
+            $ref: "#/components/schemas/PortfolioEntry"
+          title: Top Correlated Edges
+          type: array
+        upcoming_games:
+          items:
+            $ref: "#/components/schemas/NormalizedGame"
+          title: Upcoming Games
+          type: array
+        latest_run:
+          anyOf:
+            - $ref: "#/components/schemas/PipelineRunLog"
+            - type: "null"
+          default: null
+      required:
+        - sport
+        - generated_at_utc
+        - portfolio_kpis
+        - quick_hits_preview
+        - top_correlated_edges
+        - upcoming_games
+      title: CommandCenterResponse
+      type: object
+    CorrelationEntity:
+      additionalProperties: false
+      description: "Single row/column axis entity in a game's correlation matrix."
+      properties:
+        entity_key:
+          title: Entity Key
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        position:
+          title: Position
+          type: string
+        stat_key:
+          title: Stat Key
+          type: string
+        stat_label:
+          title: Stat Label
+          type: string
+        default_line:
+          title: Default Line
+          type: number
+        default_odds_american:
+          title: Default Odds American
+          type: integer
+        projected_mean:
+          title: Projected Mean
+          type: number
+        projected_std:
+          exclusiveMinimum: 0.0
+          title: Projected Std
+          type: number
+        distribution_type:
+          default: normal
+          enum:
+            - normal
+            - lognormal
+            - poisson
+          title: Distribution Type
+          type: string
+      required:
+        - entity_key
+        - entity_id
+        - entity_name
+        - team_abbr
+        - position
+        - stat_key
+        - stat_label
+        - default_line
+        - default_odds_american
+        - projected_mean
+        - projected_std
+      title: CorrelationEntity
+      type: object
+    CorrelationMatrix:
+      additionalProperties: false
+      description: PSD-projected shrunk empirical correlation matrix with confidence intervals.
+      properties:
+        matrix_id:
+          title: Matrix Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        entities:
+          items:
+            $ref: "#/components/schemas/CorrelationEntity"
+          title: Entities
+          type: array
+        matrix:
+          items:
+            items:
+              type: number
+            type: array
+          title: Matrix
+          type: array
+        sample_sizes:
+          items:
+            items:
+              type: integer
+            type: array
+          title: Sample Sizes
+          type: array
+        ci_lower:
+          items:
+            items:
+              type: number
+            type: array
+          title: Ci Lower
+          type: array
+        ci_upper:
+          items:
+            items:
+              type: number
+            type: array
+          title: Ci Upper
+          type: array
+        shrinkage_alpha:
+          maximum: 1.0
+          minimum: 0.0
+          title: Shrinkage Alpha
+          type: number
+        min_eigenvalue:
+          title: Min Eigenvalue
+          type: number
+        is_psd:
+          title: Is Psd
+          type: boolean
+        pairs:
+          items:
+            $ref: "#/components/schemas/CorrelationPair"
+          title: Pairs
+          type: array
+        computed_at_utc:
+          format: date-time
+          title: Computed At Utc
+          type: string
+      required:
+        - matrix_id
+        - league_id
+        - game_id
+        - entities
+        - matrix
+        - sample_sizes
+        - ci_lower
+        - ci_upper
+        - shrinkage_alpha
+        - min_eigenvalue
+        - is_psd
+        - pairs
+        - computed_at_utc
+      title: CorrelationMatrix
+      type: object
+    CorrelationPair:
+      additionalProperties: false
+      description: Summary metadata for a single entity pair correlation.
+      properties:
+        entity_a_key:
+          title: Entity A Key
+          type: string
+        entity_b_key:
+          title: Entity B Key
+          type: string
+        entity_a_label:
+          title: Entity A Label
+          type: string
+        entity_b_label:
+          title: Entity B Label
+          type: string
+        correlation:
+          maximum: 1.0
+          minimum: -1.0
+          title: Correlation
+          type: number
+        sample_size:
+          minimum: 0
+          title: Sample Size
+          type: integer
+        ci_lower:
+          maximum: 1.0
+          minimum: -1.0
+          title: Ci Lower
+          type: number
+        ci_upper:
+          maximum: 1.0
+          minimum: -1.0
+          title: Ci Upper
+          type: number
+        shrinkage_alpha:
+          maximum: 1.0
+          minimum: 0.0
+          title: Shrinkage Alpha
+          type: number
+        narrative_tag:
+          title: Narrative Tag
+          type: string
+      required:
+        - entity_a_key
+        - entity_b_key
+        - entity_a_label
+        - entity_b_label
+        - correlation
+        - sample_size
+        - ci_lower
+        - ci_upper
+        - shrinkage_alpha
+        - narrative_tag
+      title: CorrelationPair
+      type: object
+    CorrelationsResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/quant/correlations?sport=...&game_id=...`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        selected_game:
+          $ref: "#/components/schemas/NormalizedGame"
+        available_games:
+          items:
+            $ref: "#/components/schemas/NormalizedGame"
+          title: Available Games
+          type: array
+        correlation_matrix:
+          $ref: "#/components/schemas/CorrelationMatrix"
+        available_legs:
+          items:
+            $ref: "#/components/schemas/QuantHandoffLeg"
+          title: Available Legs
+          type: array
+      required:
+        - sport
+        - selected_game
+        - available_games
+        - correlation_matrix
+        - available_legs
+      title: CorrelationsResponse
+      type: object
+    DistributionBin:
+      additionalProperties: false
+      description: Density comparison bin for Independent vs. Correlated Monte Carlo output.
+      properties:
+        bin_center:
+          title: Bin Center
+          type: number
+        independent_density:
+          minimum: 0.0
+          title: Independent Density
+          type: number
+        correlated_density:
+          minimum: 0.0
+          title: Correlated Density
+          type: number
+        label:
+          title: Label
+          type: string
+      required:
+        - bin_center
+        - independent_density
+        - correlated_density
+        - label
+      title: DistributionBin
+      type: object
+    EquityPoint:
+      additionalProperties: false
+      description: Single point on the cumulative bankroll / PnL equity curve.
+      properties:
+        date_label:
+          title: Date Label
+          type: string
+        league_id:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        cumulative_units:
+          title: Cumulative Units
+          type: number
+        bankroll_value:
+          title: Bankroll Value
+          type: number
+        drawdown_pct:
+          title: Drawdown Pct
+          type: number
+        clv_pct:
+          title: Clv Pct
+          type: number
+      required:
+        - date_label
+        - league_id
+        - cumulative_units
+        - bankroll_value
+        - drawdown_pct
+        - clv_pct
+      title: EquityPoint
+      type: object
+    FactAuditResult:
+      additionalProperties: false
+      description: Output of the hard-gate programmatic Fact-Grounding Validator.
+      properties:
+        passed:
+          title: Passed
+          type: boolean
+        total_numbers_checked:
+          minimum: 0
+          title: Total Numbers Checked
+          type: integer
+        verified_count:
+          minimum: 0
+          title: Verified Count
+          type: integer
+        pass_rate:
+          maximum: 100.0
+          minimum: 0.0
+          title: Pass Rate
+          type: number
+        ungrounded_tokens:
+          items:
+            type: string
+          title: Ungrounded Tokens
+          type: array
+        checked_at_utc:
+          format: date-time
+          title: Checked At Utc
+          type: string
+      required:
+        - passed
+        - total_numbers_checked
+        - verified_count
+        - pass_rate
+        - checked_at_utc
+      title: FactAuditResult
+      type: object
+    GameExposure:
+      additionalProperties: false
+      description: "Per-game bankroll exposure tracker against the 5.0% correlated game cap."
+      properties:
+        game_id:
+          title: Game Id
+          type: string
+        matchup_label:
+          title: Matchup Label
+          type: string
+        allocated_pct:
+          maximum: 5.0001
+          minimum: 0.0
+          title: Allocated Pct
+          type: number
+        cap_pct:
+          default: 5.0
+          title: Cap Pct
+          type: number
+      required:
+        - game_id
+        - matchup_label
+        - allocated_pct
+      title: GameExposure
+      type: object
+    KeyStatBadge:
+      additionalProperties: false
+      description: Compact metric highlight badge displayed in article headers.
+      properties:
+        label:
+          title: Label
+          type: string
+        value:
+          title: Value
+          type: string
+        delta:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Delta
+      required:
+        - label
+        - value
+      title: KeyStatBadge
+      type: object
+    LeagueFreshness:
+      additionalProperties: false
+      description: Per-league data warehouse counts and last refresh timestamp.
+      properties:
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        games_count:
+          minimum: 0
+          title: Games Count
+          type: integer
+        player_stats_count:
+          minimum: 0
+          title: Player Stats Count
+          type: integer
+        odds_snapshots_count:
+          minimum: 0
+          title: Odds Snapshots Count
+          type: integer
+        anomalies_count:
+          minimum: 0
+          title: Anomalies Count
+          type: integer
+        articles_published:
+          minimum: 0
+          title: Articles Published
+          type: integer
+        cards_published:
+          minimum: 0
+          title: Cards Published
+          type: integer
+        last_updated_utc:
+          anyOf:
+            - format: date-time
+              type: string
+            - type: "null"
+          default: null
+          title: Last Updated Utc
+      required:
+        - league_id
+        - games_count
+        - player_stats_count
+        - odds_snapshots_count
+        - anomalies_count
+        - articles_published
+        - cards_published
+      title: LeagueFreshness
+      type: object
+    MLBSportMetrics:
+      additionalProperties: false
+      description: "Typed MLB Statcast & box metric keys stored in `player_game_stats.sport_metrics`."
+      properties:
+        exit_velocity:
+          default: 0.0
+          title: Exit Velocity
+          type: number
+        barrel_pct:
+          default: 0.0
+          title: Barrel Pct
+          type: number
+        xba:
+          default: 0.0
+          title: Xba
+          type: number
+        xwoba:
+          default: 0.0
+          title: Xwoba
+          type: number
+        stuff_plus:
+          default: 100.0
+          title: Stuff Plus
+          type: number
+        whiff_pct:
+          default: 0.0
+          title: Whiff Pct
+          type: number
+        pitch_mix:
+          default: "4-Seam/Slider"
+          title: Pitch Mix
+          type: string
+        park_factor:
+          default: 100.0
+          title: Park Factor
+          type: number
+        handedness_split:
+          default: RHP
+          title: Handedness Split
+          type: string
+        hits:
+          default: 0.0
+          title: Hits
+          type: number
+        total_bases:
+          default: 0.0
+          title: Total Bases
+          type: number
+        home_runs:
+          default: 0.0
+          title: Home Runs
+          type: number
+        rbis:
+          default: 0.0
+          title: Rbis
+          type: number
+        strikeouts:
+          default: 0.0
+          title: Strikeouts
+          type: number
+        walks:
+          default: 0.0
+          title: Walks
+          type: number
+        innings_pitched:
+          default: 0.0
+          title: Innings Pitched
+          type: number
+        earned_runs:
+          default: 0.0
+          title: Earned Runs
+          type: number
+        pitcher_strikeouts:
+          default: 0.0
+          title: Pitcher Strikeouts
+          type: number
+      title: MLBSportMetrics
+      type: object
+    MonteCarloRequest:
+      additionalProperties: false
+      description: "Request payload for `POST /api/v1/quant/simulate`."
+      properties:
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        legs:
+          items:
+            $ref: "#/components/schemas/ParlayLegInput"
+          maxItems: 6
+          minItems: 1
+          title: Legs
+          type: array
+        num_simulations:
+          default: 25000
+          maximum: 100000
+          minimum: 1000
+          title: Num Simulations
+          type: integer
+        bankroll:
+          default: 10000.0
+          exclusiveMinimum: 0.0
+          title: Bankroll
+          type: number
+        kelly_fraction:
+          default: 0.25
+          maximum: 1.0
+          minimum: 0.05
+          title: Kelly Fraction
+          type: number
+        parlay_american_odds:
+          anyOf:
+            - type: integer
+            - type: "null"
+          default: null
+          title: Parlay American Odds
+        custom_correlation_matrix:
+          anyOf:
+            - items:
+                items:
+                  type: number
+                type: array
+              type: array
+            - type: "null"
+          default: null
+          title: Custom Correlation Matrix
+        seed:
+          anyOf:
+            - type: integer
+            - type: "null"
+          default: null
+          title: Seed
+      required:
+        - league_id
+        - game_id
+        - legs
+      title: MonteCarloRequest
+      type: object
+    MonteCarloResult:
+      additionalProperties: false
+      description: "Output payload from the 25,000-draw Gaussian Copula simulator & Kelly engine."
+      properties:
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        num_simulations:
+          minimum: 1000
+          title: Num Simulations
+          type: integer
+        independent_joint_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Independent Joint Prob
+          type: number
+        correlated_joint_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Correlated Joint Prob
+          type: number
+        correlation_lift_pct:
+          title: Correlation Lift Pct
+          type: number
+        correlation_lift_abs:
+          title: Correlation Lift Abs
+          type: number
+        book_implied_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Book Implied Prob
+          type: number
+        novig_implied_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Novig Implied Prob
+          type: number
+        parlay_american_odds:
+          title: Parlay American Odds
+          type: integer
+        parlay_decimal_odds:
+          exclusiveMinimum: 1.0
+          title: Parlay Decimal Odds
+          type: number
+        fair_american_odds:
+          title: Fair American Odds
+          type: integer
+        ev_pct:
+          title: Ev Pct
+          type: number
+        kelly_raw_pct:
+          minimum: 0.0
+          title: Kelly Raw Pct
+          type: number
+        recommended_stake_pct:
+          maximum: 3.0001
+          minimum: 0.0
+          title: Recommended Stake Pct
+          type: number
+        recommended_stake_dollars:
+          minimum: 0.0
+          title: Recommended Stake Dollars
+          type: number
+        recommended_units:
+          minimum: 0.0
+          title: Recommended Units
+          type: number
+        guardrail_caps_applied:
+          items:
+            type: string
+          title: Guardrail Caps Applied
+          type: array
+        distribution_bins:
+          items:
+            $ref: "#/components/schemas/DistributionBin"
+          title: Distribution Bins
+          type: array
+        leg_breakdown:
+          items:
+            $ref: "#/components/schemas/SimulatedLegBreakdown"
+          title: Leg Breakdown
+          type: array
+        correlation_matrix_used:
+          items:
+            items:
+              type: number
+            type: array
+          title: Correlation Matrix Used
+          type: array
+        min_eigenvalue:
+          title: Min Eigenvalue
+          type: number
+        runtime_ms:
+          minimum: 0.0
+          title: Runtime Ms
+          type: number
+      required:
+        - league_id
+        - game_id
+        - num_simulations
+        - independent_joint_prob
+        - correlated_joint_prob
+        - correlation_lift_pct
+        - correlation_lift_abs
+        - book_implied_prob
+        - novig_implied_prob
+        - parlay_american_odds
+        - parlay_decimal_odds
+        - fair_american_odds
+        - ev_pct
+        - kelly_raw_pct
+        - recommended_stake_pct
+        - recommended_stake_dollars
+        - recommended_units
+        - guardrail_caps_applied
+        - distribution_bins
+        - leg_breakdown
+        - correlation_matrix_used
+        - min_eigenvalue
+        - runtime_ms
+      title: MonteCarloResult
+      type: object
+    NBASportMetrics:
+      additionalProperties: false
+      description: "Typed NBA advanced & box metric keys stored in `player_game_stats.sport_metrics`."
+      properties:
+        usage_pct:
+          default: 0.0
+          title: Usage Pct
+          type: number
+        ts_pct:
+          default: 0.0
+          title: Ts Pct
+          type: number
+        pace:
+          default: 0.0
+          title: Pace
+          type: number
+        off_rating:
+          default: 0.0
+          title: Off Rating
+          type: number
+        def_rating:
+          default: 0.0
+          title: Def Rating
+          type: number
+        potential_assists:
+          default: 0.0
+          title: Potential Assists
+          type: number
+        rebound_chances:
+          default: 0.0
+          title: Rebound Chances
+          type: number
+        rest_days:
+          default: 1
+          title: Rest Days
+          type: integer
+        is_b2b:
+          default: false
+          title: Is B2B
+          type: boolean
+        points:
+          default: 0.0
+          title: Points
+          type: number
+        rebounds:
+          default: 0.0
+          title: Rebounds
+          type: number
+        assists:
+          default: 0.0
+          title: Assists
+          type: number
+        threes_made:
+          default: 0.0
+          title: Threes Made
+          type: number
+        steals:
+          default: 0.0
+          title: Steals
+          type: number
+        blocks:
+          default: 0.0
+          title: Blocks
+          type: number
+        turnovers:
+          default: 0.0
+          title: Turnovers
+          type: number
+        fg_attempts:
+          default: 0.0
+          title: Fg Attempts
+          type: number
+        ft_attempts:
+          default: 0.0
+          title: Ft Attempts
+          type: number
+      title: NBASportMetrics
+      type: object
+    NFLSportMetrics:
+      additionalProperties: false
+      description: "Typed NFL advanced & box metric keys stored in `player_game_stats.sport_metrics`."
+      properties:
+        epa_per_play:
+          default: 0.0
+          title: Epa Per Play
+          type: number
+        cpoe:
+          default: 0.0
+          title: Cpoe
+          type: number
+        air_yards:
+          default: 0.0
+          title: Air Yards
+          type: number
+        target_share:
+          default: 0.0
+          title: Target Share
+          type: number
+        wopr:
+          default: 0.0
+          title: Wopr
+          type: number
+        snap_pct:
+          default: 0.0
+          title: Snap Pct
+          type: number
+        pass_rush_win_rate:
+          default: 0.0
+          title: Pass Rush Win Rate
+          type: number
+        opp_blitz_rate:
+          default: 0.0
+          title: Opp Blitz Rate
+          type: number
+        opp_man_coverage_rate:
+          default: 0.0
+          title: Opp Man Coverage Rate
+          type: number
+        passing_yards:
+          default: 0.0
+          title: Passing Yards
+          type: number
+        passing_tds:
+          default: 0.0
+          title: Passing Tds
+          type: number
+        passing_attempts:
+          default: 0.0
+          title: Passing Attempts
+          type: number
+        rushing_yards:
+          default: 0.0
+          title: Rushing Yards
+          type: number
+        rushing_attempts:
+          default: 0.0
+          title: Rushing Attempts
+          type: number
+        receiving_yards:
+          default: 0.0
+          title: Receiving Yards
+          type: number
+        receptions:
+          default: 0.0
+          title: Receptions
+          type: number
+        targets:
+          default: 0.0
+          title: Targets
+          type: number
+        red_zone_touches:
+          default: 0.0
+          title: Red Zone Touches
+          type: number
+      title: NFLSportMetrics
+      type: object
+    NHLSportMetrics:
+      additionalProperties: false
+      description: "Typed NHL micro-stat & box metric keys stored in `player_game_stats.sport_metrics`."
+      properties:
+        xg:
+          default: 0.0
+          title: Xg
+          type: number
+        xgf_pct:
+          default: 50.0
+          title: Xgf Pct
+          type: number
+        corsi_pct:
+          default: 50.0
+          title: Corsi Pct
+          type: number
+        fenwick_pct:
+          default: 50.0
+          title: Fenwick Pct
+          type: number
+        high_danger_chances:
+          default: 0.0
+          title: High Danger Chances
+          type: number
+        goalie_gsax:
+          default: 0.0
+          title: Goalie Gsax
+          type: number
+        toi_minutes:
+          default: 0.0
+          title: Toi Minutes
+          type: number
+        pp_toi_share:
+          default: 0.0
+          title: Pp Toi Share
+          type: number
+        goals:
+          default: 0.0
+          title: Goals
+          type: number
+        assists:
+          default: 0.0
+          title: Assists
+          type: number
+        shots_on_goal:
+          default: 0.0
+          title: Shots On Goal
+          type: number
+        saves:
+          default: 0.0
+          title: Saves
+          type: number
+        goals_against:
+          default: 0.0
+          title: Goals Against
+          type: number
+        hits:
+          default: 0.0
+          title: Hits
+          type: number
+        blocked_shots:
+          default: 0.0
+          title: Blocked Shots
+          type: number
+      title: NHLSportMetrics
+      type: object
+    NarrativeStep:
+      additionalProperties: false
+      description: One scroll chapter paired with an animated visualization directive.
+      properties:
+        step_index:
+          minimum: 0
+          title: Step Index
+          type: integer
+        chapter_kicker:
+          title: Chapter Kicker
+          type: string
+        heading:
+          title: Heading
+          type: string
+        body_markdown:
+          title: Body Markdown
+          type: string
+        pull_quote:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Pull Quote
+        chart_directive:
+          $ref: "#/components/schemas/ChartStateDirective"
+      required:
+        - step_index
+        - chapter_kicker
+        - heading
+        - body_markdown
+        - chart_directive
+      title: NarrativeStep
+      type: object
+    NormalizedGame:
+      additionalProperties: false
+      description: "Unified game schedule & scoreboard record across NFL, NBA, MLB, and NHL."
+      properties:
+        game_id:
+          title: Game Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          maximum: 2100
+          minimum: 2000
+          title: Season
+          type: integer
+        season_type:
+          default: REG
+          enum:
+            - PRE
+            - REG
+            - POST
+          title: Season Type
+          type: string
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        start_time_utc:
+          format: date-time
+          title: Start Time Utc
+          type: string
+        status:
+          enum:
+            - scheduled
+            - in_progress
+            - final
+            - postponed
+          title: Status
+          type: string
+        venue:
+          title: Venue
+          type: string
+        home_team_id:
+          title: Home Team Id
+          type: string
+        away_team_id:
+          title: Away Team Id
+          type: string
+        home_team_abbr:
+          title: Home Team Abbr
+          type: string
+        away_team_abbr:
+          title: Away Team Abbr
+          type: string
+        home_team_name:
+          title: Home Team Name
+          type: string
+        away_team_name:
+          title: Away Team Name
+          type: string
+        home_score:
+          anyOf:
+            - type: integer
+            - type: "null"
+          default: null
+          title: Home Score
+        away_score:
+          anyOf:
+            - type: integer
+            - type: "null"
+          default: null
+          title: Away Score
+        weather:
+          additionalProperties:
+            anyOf:
+              - type: string
+              - type: number
+              - type: integer
+              - type: boolean
+              - type: "null"
+          title: Weather
+          type: object
+        context:
+          additionalProperties:
+            anyOf:
+              - type: string
+              - type: number
+              - type: integer
+              - type: boolean
+              - type: "null"
+          title: Context
+          type: object
+        source:
+          default: replay
+          title: Source
+          type: string
+      required:
+        - game_id
+        - league_id
+        - season
+        - week_or_slate
+        - start_time_utc
+        - status
+        - venue
+        - home_team_id
+        - away_team_id
+        - home_team_abbr
+        - away_team_abbr
+        - home_team_name
+        - away_team_name
+      title: NormalizedGame
+      type: object
+    OddsSnapshot:
+      additionalProperties: false
+      description: Normalized sportsbook market line with open/current/closing prices and no-vig probability.
+      properties:
+        snapshot_id:
+          title: Snapshot Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        market_type:
+          enum:
+            - moneyline
+            - spread
+            - total
+            - player_prop
+          title: Market Type
+          type: string
+        entity_type:
+          enum:
+            - team
+            - player
+            - game
+          title: Entity Type
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        stat_key:
+          title: Stat Key
+          type: string
+        side:
+          enum:
+            - over
+            - under
+            - home
+            - away
+          title: Side
+          type: string
+        line:
+          title: Line
+          type: number
+        bookmaker:
+          default: consensus
+          title: Bookmaker
+          type: string
+        open_odds_american:
+          title: Open Odds American
+          type: integer
+        current_odds_american:
+          title: Current Odds American
+          type: integer
+        closing_odds_american:
+          anyOf:
+            - type: integer
+            - type: "null"
+          default: null
+          title: Closing Odds American
+        open_line:
+          title: Open Line
+          type: number
+        closing_line:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Closing Line
+        implied_prob_raw:
+          maximum: 1.0
+          minimum: 0.0
+          title: Implied Prob Raw
+          type: number
+        implied_prob_novig:
+          maximum: 1.0
+          minimum: 0.0
+          title: Implied Prob Novig
+          type: number
+        overround:
+          maximum: 0.3
+          minimum: 0.0
+          title: Overround
+          type: number
+        captured_at_utc:
+          format: date-time
+          title: Captured At Utc
+          type: string
+        is_synthetic:
+          default: true
+          title: Is Synthetic
+          type: boolean
+      required:
+        - snapshot_id
+        - game_id
+        - league_id
+        - market_type
+        - entity_type
+        - entity_id
+        - entity_name
+        - stat_key
+        - side
+        - line
+        - open_odds_american
+        - current_odds_american
+        - open_line
+        - implied_prob_raw
+        - implied_prob_novig
+        - overround
+        - captured_at_utc
+      title: OddsSnapshot
+      type: object
+    OpsStatusResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/ops/status`."
+      properties:
+        health:
+          enum:
+            - healthy
+            - degraded
+            - initializing
+          title: Health
+          type: string
+        db_path:
+          title: Db Path
+          type: string
+        total_fact_audit_pass_rate:
+          maximum: 100.0
+          minimum: 0.0
+          title: Total Fact Audit Pass Rate
+          type: number
+        leagues:
+          items:
+            $ref: "#/components/schemas/LeagueFreshness"
+          title: Leagues
+          type: array
+        recent_runs:
+          items:
+            $ref: "#/components/schemas/PipelineRunLog"
+          title: Recent Runs
+          type: array
+      required:
+        - health
+        - db_path
+        - total_fact_audit_pass_rate
+        - leagues
+        - recent_runs
+      title: OpsStatusResponse
+      type: object
+    OpsTriggerRequest:
+      additionalProperties: false
+      description: "Request payload for `POST /api/v1/ops/trigger`."
+      properties:
+        sport:
+          default: all
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        mode:
+          default: replay
+          enum:
+            - auto
+            - live
+            - replay
+          title: Mode
+          type: string
+      title: OpsTriggerRequest
+      type: object
+    OpsTriggerResponse:
+      additionalProperties: false
+      description: "Response payload for `POST /api/v1/ops/trigger`."
+      properties:
+        accepted:
+          title: Accepted
+          type: boolean
+        run:
+          $ref: "#/components/schemas/PipelineRunLog"
+      required:
+        - accepted
+        - run
+      title: OpsTriggerResponse
+      type: object
+    ParlayLegInput:
+      additionalProperties: false
+      description: Single leg input to the Gaussian Copula Monte Carlo simulator.
+      properties:
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        stat_key:
+          title: Stat Key
+          type: string
+        stat_label:
+          title: Stat Label
+          type: string
+        side:
+          default: over
+          enum:
+            - over
+            - under
+          title: Side
+          type: string
+        line:
+          title: Line
+          type: number
+        american_odds:
+          title: American Odds
+          type: integer
+        projected_mean:
+          title: Projected Mean
+          type: number
+        projected_std:
+          exclusiveMinimum: 0.0
+          title: Projected Std
+          type: number
+        distribution_type:
+          default: normal
+          enum:
+            - normal
+            - lognormal
+            - poisson
+          title: Distribution Type
+          type: string
+      required:
+        - entity_id
+        - entity_name
+        - team_abbr
+        - stat_key
+        - stat_label
+        - line
+        - american_odds
+        - projected_mean
+        - projected_std
+      title: ParlayLegInput
+      type: object
+    PerformanceBreakdownItem:
+      additionalProperties: false
+      description: "ROI, CLV, and Win Rate breakdown by league or portfolio tier."
+      properties:
+        key:
+          title: Key
+          type: string
+        label:
+          title: Label
+          type: string
+        picks_count:
+          minimum: 0
+          title: Picks Count
+          type: integer
+        win_rate:
+          maximum: 1.0
+          minimum: 0.0
+          title: Win Rate
+          type: number
+        roi_pct:
+          title: Roi Pct
+          type: number
+        avg_clv_pct:
+          title: Avg Clv Pct
+          type: number
+        pnl_units:
+          title: Pnl Units
+          type: number
+      required:
+        - key
+        - label
+        - picks_count
+        - win_rate
+        - roi_pct
+        - avg_clv_pct
+        - pnl_units
+      title: PerformanceBreakdownItem
+      type: object
+    PipelineRunLog:
+      additionalProperties: false
+      description: Structured audit log of a complete autonomous pipeline execution.
+      properties:
+        run_id:
+          title: Run Id
+          type: string
+        league_scope:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Scope
+          type: string
+        mode:
+          enum:
+            - auto
+            - live
+            - replay
+          title: Mode
+          type: string
+        triggered_by:
+          enum:
+            - cli
+            - scheduler
+            - github_actions
+            - api_manual
+            - startup
+          title: Triggered By
+          type: string
+        started_at_utc:
+          format: date-time
+          title: Started At Utc
+          type: string
+        finished_at_utc:
+          anyOf:
+            - format: date-time
+              type: string
+            - type: "null"
+          default: null
+          title: Finished At Utc
+        duration_ms:
+          minimum: 0
+          title: Duration Ms
+          type: integer
+        status:
+          enum:
+            - running
+            - succeeded
+            - partial
+            - failed
+          title: Status
+          type: string
+        stages:
+          items:
+            $ref: "#/components/schemas/PipelineStageMetric"
+          title: Stages
+          type: array
+        records_ingested:
+          minimum: 0
+          title: Records Ingested
+          type: integer
+        picks_graded:
+          minimum: 0
+          title: Picks Graded
+          type: integer
+        portfolios_built:
+          minimum: 0
+          title: Portfolios Built
+          type: integer
+        anomalies_detected:
+          minimum: 0
+          title: Anomalies Detected
+          type: integer
+        articles_published:
+          minimum: 0
+          title: Articles Published
+          type: integer
+        cards_published:
+          minimum: 0
+          title: Cards Published
+          type: integer
+        fact_audit_pass_rate:
+          maximum: 100.0
+          minimum: 0.0
+          title: Fact Audit Pass Rate
+          type: number
+        error_message:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Error Message
+      required:
+        - run_id
+        - league_scope
+        - mode
+        - triggered_by
+        - started_at_utc
+        - duration_ms
+        - status
+        - stages
+        - records_ingested
+        - picks_graded
+        - portfolios_built
+        - anomalies_detected
+        - articles_published
+        - cards_published
+        - fact_audit_pass_rate
+      title: PipelineRunLog
+      type: object
+    PipelineStageMetric:
+      additionalProperties: false
+      description: Execution timing and volume metrics for a single DAG stage.
+      properties:
+        stage_name:
+          title: Stage Name
+          type: string
+        status:
+          enum:
+            - succeeded
+            - skipped
+            - failed
+          title: Status
+          type: string
+        duration_ms:
+          minimum: 0
+          title: Duration Ms
+          type: integer
+        records_processed:
+          minimum: 0
+          title: Records Processed
+          type: integer
+        detail:
+          default: ""
+          title: Detail
+          type: string
+      required:
+        - stage_name
+        - status
+        - duration_ms
+        - records_processed
+      title: PipelineStageMetric
+      type: object
+    PlayerStatRow:
+      additionalProperties: false
+      description: Normalized player game-log row with sport-specific advanced JSON metrics.
+      properties:
+        stat_id:
+          title: Stat Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        player_id:
+          title: Player Id
+          type: string
+        player_name:
+          title: Player Name
+          type: string
+        team_id:
+          title: Team Id
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        opponent_team_id:
+          title: Opponent Team Id
+          type: string
+        opponent_abbr:
+          title: Opponent Abbr
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          maximum: 2100
+          minimum: 2000
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        game_date:
+          format: date
+          title: Game Date
+          type: string
+        is_home:
+          title: Is Home
+          type: boolean
+        position:
+          title: Position
+          type: string
+        minutes_or_snaps:
+          minimum: 0.0
+          title: Minutes Or Snaps
+          type: number
+        usage_rate:
+          maximum: 100.0
+          minimum: 0.0
+          title: Usage Rate
+          type: number
+        points_or_primary:
+          title: Points Or Primary
+          type: number
+        secondary_stat:
+          default: 0.0
+          title: Secondary Stat
+          type: number
+        tertiary_stat:
+          default: 0.0
+          title: Tertiary Stat
+          type: number
+        fantasy_points:
+          default: 0.0
+          title: Fantasy Points
+          type: number
+        sport_metrics:
+          additionalProperties:
+            anyOf:
+              - type: number
+              - type: integer
+              - type: string
+              - type: boolean
+              - type: "null"
+          title: Sport Metrics
+          type: object
+        source:
+          default: replay
+          title: Source
+          type: string
+      required:
+        - stat_id
+        - game_id
+        - player_id
+        - player_name
+        - team_id
+        - team_abbr
+        - opponent_team_id
+        - opponent_abbr
+        - league_id
+        - season
+        - week_or_slate
+        - game_date
+        - is_home
+        - position
+        - minutes_or_snaps
+        - usage_rate
+        - points_or_primary
+      title: PlayerStatRow
+      type: object
+    PortfolioAngle:
+      additionalProperties: false
+      description: Actionable betting thesis card embedded at the end of a Scrollytelling article.
+      properties:
+        thesis_summary:
+          title: Thesis Summary
+          type: string
+        expected_ev_pct:
+          title: Expected Ev Pct
+          type: number
+        correlation_lift_pct:
+          title: Correlation Lift Pct
+          type: number
+        quant_handoff:
+          $ref: "#/components/schemas/QuantHandoffPayload"
+      required:
+        - thesis_summary
+        - expected_ev_pct
+        - correlation_lift_pct
+        - quant_handoff
+      title: PortfolioAngle
+      type: object
+    PortfolioCurrentResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/portfolio/current`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        kpis:
+          $ref: "#/components/schemas/PortfolioKPIs"
+        portfolios:
+          items:
+            $ref: "#/components/schemas/WeeklyPortfolio"
+          title: Portfolios
+          type: array
+      required:
+        - sport
+        - kpis
+        - portfolios
+      title: PortfolioCurrentResponse
+      type: object
+    PortfolioEntry:
+      additionalProperties: false
+      description: A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier.
+      properties:
+        entry_id:
+          title: Entry Id
+          type: string
+        tier:
+          enum:
+            - core_single
+            - correlated_parlay
+            - asymmetric_longshot
+          title: Tier
+          type: string
+        bet_type:
+          enum:
+            - single
+            - parlay
+          title: Bet Type
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        matchup_label:
+          title: Matchup Label
+          type: string
+        title:
+          title: Title
+          type: string
+        legs:
+          items:
+            $ref: "#/components/schemas/PortfolioLegSummary"
+          maxItems: 6
+          minItems: 1
+          title: Legs
+          type: array
+        entry_american_odds:
+          title: Entry American Odds
+          type: integer
+        independent_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Independent Prob
+          type: number
+        correlated_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Correlated Prob
+          type: number
+        book_implied_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Book Implied Prob
+          type: number
+        correlation_lift_pct:
+          title: Correlation Lift Pct
+          type: number
+        ev_pct:
+          title: Ev Pct
+          type: number
+        kelly_raw_pct:
+          minimum: 0.0
+          title: Kelly Raw Pct
+          type: number
+        recommended_stake_pct:
+          maximum: 3.0001
+          minimum: 0.0
+          title: Recommended Stake Pct
+          type: number
+        recommended_units:
+          minimum: 0.0
+          title: Recommended Units
+          type: number
+        guardrail_caps_applied:
+          items:
+            type: string
+          title: Guardrail Caps Applied
+          type: array
+        rationale:
+          title: Rationale
+          type: string
+        settlement_status:
+          default: pending
+          enum:
+            - pending
+            - won
+            - lost
+            - push
+            - void
+          title: Settlement Status
+          type: string
+        clv_pct:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Clv Pct
+        pnl_units:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Pnl Units
+        quant_handoff:
+          $ref: "#/components/schemas/QuantHandoffPayload"
+      required:
+        - entry_id
+        - tier
+        - bet_type
+        - league_id
+        - game_id
+        - matchup_label
+        - title
+        - legs
+        - entry_american_odds
+        - independent_prob
+        - correlated_prob
+        - book_implied_prob
+        - correlation_lift_pct
+        - ev_pct
+        - kelly_raw_pct
+        - recommended_stake_pct
+        - recommended_units
+        - guardrail_caps_applied
+        - rationale
+        - quant_handoff
+      title: PortfolioEntry
+      type: object
+    PortfolioKPIs:
+      additionalProperties: false
+      description: Aggregated portfolio telemetry KPIs for Command Center and Portfolio views.
+      properties:
+        bankroll_reference:
+          exclusiveMinimum: 0.0
+          title: Bankroll Reference
+          type: number
+        cumulative_pnl_units:
+          title: Cumulative Pnl Units
+          type: number
+        roi_pct:
+          title: Roi Pct
+          type: number
+        win_rate:
+          maximum: 1.0
+          minimum: 0.0
+          title: Win Rate
+          type: number
+        avg_clv_pct:
+          title: Avg Clv Pct
+          type: number
+        brier_score:
+          maximum: 1.0
+          minimum: 0.0
+          title: Brier Score
+          type: number
+        active_units:
+          minimum: 0.0
+          title: Active Units
+          type: number
+        active_exposure_pct:
+          maximum: 18.0001
+          minimum: 0.0
+          title: Active Exposure Pct
+          type: number
+        max_slate_exposure_cap_pct:
+          default: 18.0
+          title: Max Slate Exposure Cap Pct
+          type: number
+        settled_picks_count:
+          minimum: 0
+          title: Settled Picks Count
+          type: integer
+      required:
+        - bankroll_reference
+        - cumulative_pnl_units
+        - roi_pct
+        - win_rate
+        - avg_clv_pct
+        - brier_score
+        - active_units
+        - active_exposure_pct
+        - settled_picks_count
+      title: PortfolioKPIs
+      type: object
+    PortfolioLegSummary:
+      additionalProperties: false
+      description: Individual leg within a portfolio single or correlated parlay entry.
+      properties:
+        leg_id:
+          title: Leg Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        matchup_label:
+          title: Matchup Label
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        market_type:
+          enum:
+            - moneyline
+            - spread
+            - total
+            - player_prop
+          title: Market Type
+          type: string
+        stat_key:
+          title: Stat Key
+          type: string
+        stat_label:
+          title: Stat Label
+          type: string
+        side:
+          enum:
+            - over
+            - under
+            - home
+            - away
+          title: Side
+          type: string
+        line:
+          title: Line
+          type: number
+        odds_american:
+          title: Odds American
+          type: integer
+        model_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Model Prob
+          type: number
+        book_implied_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Book Implied Prob
+          type: number
+      required:
+        - leg_id
+        - game_id
+        - matchup_label
+        - entity_id
+        - entity_name
+        - team_abbr
+        - market_type
+        - stat_key
+        - stat_label
+        - side
+        - line
+        - odds_american
+        - model_prob
+        - book_implied_prob
+      title: PortfolioLegSummary
+      type: object
+    PortfolioPerformanceResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/portfolio/performance`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        kpis:
+          $ref: "#/components/schemas/PortfolioKPIs"
+        equity_curve:
+          items:
+            $ref: "#/components/schemas/EquityPoint"
+          title: Equity Curve
+          type: array
+        calibration_bins:
+          items:
+            $ref: "#/components/schemas/CalibrationBin"
+          title: Calibration Bins
+          type: array
+        by_league:
+          items:
+            $ref: "#/components/schemas/PerformanceBreakdownItem"
+          title: By League
+          type: array
+        by_tier:
+          items:
+            $ref: "#/components/schemas/PerformanceBreakdownItem"
+          title: By Tier
+          type: array
+        settled_ledger:
+          items:
+            $ref: "#/components/schemas/SettledPickRecord"
+          title: Settled Ledger
+          type: array
+      required:
+        - sport
+        - kpis
+        - equity_curve
+        - calibration_bins
+        - by_league
+        - by_tier
+        - settled_ledger
+      title: PortfolioPerformanceResponse
+      type: object
+    QuantHandoffLeg:
+      additionalProperties: false
+      description: "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles."
+      properties:
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        market_type:
+          default: player_prop
+          enum:
+            - moneyline
+            - spread
+            - total
+            - player_prop
+          title: Market Type
+          type: string
+        stat_key:
+          title: Stat Key
+          type: string
+        stat_label:
+          title: Stat Label
+          type: string
+        side:
+          default: over
+          enum:
+            - over
+            - under
+          title: Side
+          type: string
+        line:
+          title: Line
+          type: number
+        american_odds:
+          title: American Odds
+          type: integer
+        projected_mean:
+          title: Projected Mean
+          type: number
+        projected_std:
+          exclusiveMinimum: 0.0
+          title: Projected Std
+          type: number
+        distribution_type:
+          default: normal
+          enum:
+            - normal
+            - lognormal
+            - poisson
+          title: Distribution Type
+          type: string
+      required:
+        - entity_id
+        - entity_name
+        - team_abbr
+        - stat_key
+        - stat_label
+        - line
+        - american_odds
+        - projected_mean
+        - projected_std
+      title: QuantHandoffLeg
+      type: object
+    QuantHandoffPayload:
+      additionalProperties: false
+      description: One-tap simulation handoff payload linking Swipe Cards / Articles to Quant Lab.
+      properties:
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        game_id:
+          title: Game Id
+          type: string
+        matchup_label:
+          title: Matchup Label
+          type: string
+        legs:
+          items:
+            $ref: "#/components/schemas/QuantHandoffLeg"
+          maxItems: 6
+          minItems: 1
+          title: Legs
+          type: array
+        suggested_kelly_fraction:
+          default: 0.25
+          maximum: 1.0
+          minimum: 0.05
+          title: Suggested Kelly Fraction
+          type: number
+        rationale:
+          title: Rationale
+          type: string
+      required:
+        - league_id
+        - game_id
+        - matchup_label
+        - legs
+        - rationale
+      title: QuantHandoffPayload
+      type: object
+    ScrollytellingArticle:
+      additionalProperties: false
+      description: Fact-locked multi-chapter statistical story with animated scroll chart directives.
+      properties:
+        article_id:
+          title: Article Id
+          type: string
+        slug:
+          title: Slug
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        anomaly_id:
+          title: Anomaly Id
+          type: string
+        title:
+          title: Title
+          type: string
+        dek:
+          title: Dek
+          type: string
+        hero_thesis:
+          title: Hero Thesis
+          type: string
+        author_persona:
+          title: Author Persona
+          type: string
+        reading_time_min:
+          maximum: 20
+          minimum: 1
+          title: Reading Time Min
+          type: integer
+        key_stat_badges:
+          items:
+            $ref: "#/components/schemas/KeyStatBadge"
+          title: Key Stat Badges
+          type: array
+        steps:
+          items:
+            $ref: "#/components/schemas/NarrativeStep"
+          maxItems: 6
+          minItems: 4
+          title: Steps
+          type: array
+        portfolio_angle:
+          $ref: "#/components/schemas/PortfolioAngle"
+        fact_audit:
+          $ref: "#/components/schemas/FactAuditResult"
+        generation_mode:
+          enum:
+            - gemini
+            - deterministic
+          title: Generation Mode
+          type: string
+        status:
+          enum:
+            - published
+            - rejected_ungrounded
+            - draft
+          title: Status
+          type: string
+        published_at_utc:
+          format: date-time
+          title: Published At Utc
+          type: string
+      required:
+        - article_id
+        - slug
+        - league_id
+        - season
+        - week_or_slate
+        - anomaly_id
+        - title
+        - dek
+        - hero_thesis
+        - author_persona
+        - reading_time_min
+        - key_stat_badges
+        - steps
+        - portfolio_angle
+        - fact_audit
+        - generation_mode
+        - status
+        - published_at_utc
+      title: ScrollytellingArticle
+      type: object
+    SettledPickRecord:
+      additionalProperties: false
+      description: Graded historical portfolio entry for ledger auditing.
+      properties:
+        entry_id:
+          title: Entry Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        tier:
+          enum:
+            - core_single
+            - correlated_parlay
+            - asymmetric_longshot
+          title: Tier
+          type: string
+        matchup_label:
+          title: Matchup Label
+          type: string
+        title:
+          title: Title
+          type: string
+        entry_american_odds:
+          title: Entry American Odds
+          type: integer
+        model_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Model Prob
+          type: number
+        clv_pct:
+          title: Clv Pct
+          type: number
+        recommended_units:
+          title: Recommended Units
+          type: number
+        settlement_status:
+          enum:
+            - won
+            - lost
+            - push
+            - void
+          title: Settlement Status
+          type: string
+        pnl_units:
+          title: Pnl Units
+          type: number
+        settled_at_utc:
+          format: date-time
+          title: Settled At Utc
+          type: string
+      required:
+        - entry_id
+        - league_id
+        - tier
+        - matchup_label
+        - title
+        - entry_american_odds
+        - model_prob
+        - clv_pct
+        - recommended_units
+        - settlement_status
+        - pnl_units
+        - settled_at_utc
+      title: SettledPickRecord
+      type: object
+    SimulatedLegBreakdown:
+      additionalProperties: false
+      description: Per-leg marginal hit probability and simulated quantiles.
+      properties:
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        stat_label:
+          title: Stat Label
+          type: string
+        side:
+          enum:
+            - over
+            - under
+          title: Side
+          type: string
+        line:
+          title: Line
+          type: number
+        american_odds:
+          title: American Odds
+          type: integer
+        marginal_hit_prob:
+          maximum: 1.0
+          minimum: 0.0
+          title: Marginal Hit Prob
+          type: number
+        simulated_mean:
+          title: Simulated Mean
+          type: number
+        simulated_p10:
+          title: Simulated P10
+          type: number
+        simulated_p90:
+          title: Simulated P90
+          type: number
+      required:
+        - entity_id
+        - entity_name
+        - stat_label
+        - side
+        - line
+        - american_odds
+        - marginal_hit_prob
+        - simulated_mean
+        - simulated_p10
+        - simulated_p90
+      title: SimulatedLegBreakdown
+      type: object
+    SparklinePoint:
+      additionalProperties: false
+      description: Single point on a Swipe Card sparkline.
+      properties:
+        label:
+          title: Label
+          type: string
+        value:
+          title: Value
+          type: number
+        is_latest:
+          default: false
+          title: Is Latest
+          type: boolean
+      required:
+        - label
+        - value
+      title: SparklinePoint
+      type: object
+    SwipeCard:
+      additionalProperties: false
+      description: "Micro-content 'Quick Hit' card for the spring-physics Swipe Deck."
+      properties:
+        card_id:
+          title: Card Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        category:
+          enum:
+            - MISPRICED_PROP
+            - CORRELATION_EDGE
+            - REGRESSION_ALERT
+            - HISTORICAL_ANOMALY
+            - SLATE_SHOCK
+          title: Category
+          type: string
+        anomaly_id:
+          anyOf:
+            - type: string
+            - type: "null"
+          default: null
+          title: Anomaly Id
+        game_id:
+          title: Game Id
+          type: string
+        entity_id:
+          title: Entity Id
+          type: string
+        entity_name:
+          title: Entity Name
+          type: string
+        team_abbr:
+          title: Team Abbr
+          type: string
+        hero_stat:
+          title: Hero Stat
+          type: string
+        hero_stat_label:
+          title: Hero Stat Label
+          type: string
+        delta_pill:
+          title: Delta Pill
+          type: string
+        delta_direction:
+          enum:
+            - up
+            - down
+            - neutral
+          title: Delta Direction
+          type: string
+        headline:
+          title: Headline
+          type: string
+        sharp_take:
+          title: Sharp Take
+          type: string
+        sparkline_series:
+          items:
+            $ref: "#/components/schemas/SparklinePoint"
+          minItems: 3
+          title: Sparkline Series
+          type: array
+        confidence_score:
+          maximum: 100.0
+          minimum: 0.0
+          title: Confidence Score
+          type: number
+        ev_pct:
+          title: Ev Pct
+          type: number
+        correlation_lift_pct:
+          anyOf:
+            - type: number
+            - type: "null"
+          default: null
+          title: Correlation Lift Pct
+        quant_handoff:
+          $ref: "#/components/schemas/QuantHandoffPayload"
+        fact_audit:
+          $ref: "#/components/schemas/FactAuditResult"
+        generation_mode:
+          enum:
+            - gemini
+            - deterministic
+          title: Generation Mode
+          type: string
+        status:
+          enum:
+            - published
+            - rejected_ungrounded
+            - draft
+          title: Status
+          type: string
+        created_at_utc:
+          format: date-time
+          title: Created At Utc
+          type: string
+      required:
+        - card_id
+        - league_id
+        - season
+        - week_or_slate
+        - category
+        - game_id
+        - entity_id
+        - entity_name
+        - team_abbr
+        - hero_stat
+        - hero_stat_label
+        - delta_pill
+        - delta_direction
+        - headline
+        - sharp_take
+        - sparkline_series
+        - confidence_score
+        - ev_pct
+        - quant_handoff
+        - fact_audit
+        - generation_mode
+        - status
+        - created_at_utc
+      title: SwipeCard
+      type: object
+    SwipeDeckResponse:
+      additionalProperties: false
+      description: "Payload for `GET /api/v1/swipe-deck`."
+      properties:
+        sport:
+          enum:
+            - all
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: Sport
+          type: string
+        category:
+          anyOf:
+            - enum:
+                - MISPRICED_PROP
+                - CORRELATION_EDGE
+                - REGRESSION_ALERT
+                - HISTORICAL_ANOMALY
+                - SLATE_SHOCK
+              type: string
+            - type: "null"
+          default: null
+          title: Category
+        total:
+          minimum: 0
+          title: Total
+          type: integer
+        cards:
+          items:
+            $ref: "#/components/schemas/SwipeCard"
+          title: Cards
+          type: array
+      required:
+        - sport
+        - total
+        - cards
+      title: SwipeDeckResponse
+      type: object
+    VerifiedNumericFact:
+      additionalProperties: false
+      description: Single source-of-truth numeric fact used by the Fact-Grounding Validator.
+      properties:
+        key:
+          title: Key
+          type: string
+        label:
+          title: Label
+          type: string
+        value:
+          title: Value
+          type: number
+        unit:
+          default: ""
+          title: Unit
+          type: string
+        formatted:
+          title: Formatted
+          type: string
+      required:
+        - key
+        - label
+        - value
+        - formatted
+      title: VerifiedNumericFact
+      type: object
+    WeeklyPortfolio:
+      additionalProperties: false
+      description: Autonomous 3-tier weekly slate portfolio with hard Kelly exposure guardrails.
+      properties:
+        portfolio_id:
+          title: Portfolio Id
+          type: string
+        league_id:
+          enum:
+            - nfl
+            - nba
+            - mlb
+            - nhl
+          title: League Id
+          type: string
+        season:
+          title: Season
+          type: integer
+        week_or_slate:
+          title: Week Or Slate
+          type: string
+        generated_at_utc:
+          format: date-time
+          title: Generated At Utc
+          type: string
+        bankroll_reference:
+          exclusiveMinimum: 0.0
+          title: Bankroll Reference
+          type: number
+        kelly_fraction:
+          maximum: 1.0
+          minimum: 0.05
+          title: Kelly Fraction
+          type: number
+        total_allocated_pct:
+          maximum: 18.0001
+          minimum: 0.0
+          title: Total Allocated Pct
+          type: number
+        max_single_play_cap_pct:
+          default: 3.0
+          title: Max Single Play Cap Pct
+          type: number
+        max_game_exposure_cap_pct:
+          default: 5.0
+          title: Max Game Exposure Cap Pct
+          type: number
+        max_slate_exposure_cap_pct:
+          default: 18.0
+          title: Max Slate Exposure Cap Pct
+          type: number
+        expected_portfolio_ev_pct:
+          title: Expected Portfolio Ev Pct
+          type: number
+        active_units:
+          minimum: 0.0
+          title: Active Units
+          type: number
+        core_singles:
+          items:
+            $ref: "#/components/schemas/PortfolioEntry"
+          title: Core Singles
+          type: array
+        correlated_parlays:
+          items:
+            $ref: "#/components/schemas/PortfolioEntry"
+          title: Correlated Parlays
+          type: array
+        asymmetric_longshots:
+          items:
+            $ref: "#/components/schemas/PortfolioEntry"
+          title: Asymmetric Longshots
+          type: array
+        exposure_by_game:
+          items:
+            $ref: "#/components/schemas/GameExposure"
+          title: Exposure By Game
+          type: array
+        status:
+          default: active
+          enum:
+            - active
+            - settled
+            - archived
+          title: Status
+          type: string
+      required:
+        - portfolio_id
+        - league_id
+        - season
+        - week_or_slate
+        - generated_at_utc
+        - bankroll_reference
+        - kelly_fraction
+        - total_allocated_pct
+        - expected_portfolio_ev_pct
+        - active_units
+        - core_singles
+        - correlated_parlays
+        - asymmetric_longshots
+        - exposure_by_game
+      title: WeeklyPortfolio
+      type: object

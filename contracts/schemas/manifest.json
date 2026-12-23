@@ -1,0 +1,31 @@
+{
+  "models": [
+    "NormalizedGame",
+    "PlayerStatRow",
+    "OddsSnapshot",
+    "CorrelationMatrix",
+    "MonteCarloRequest",
+    "MonteCarloResult",
+    "WeeklyPortfolio",
+    "AnomalyBrief",
+    "ScrollytellingArticle",
+    "SwipeCard",
+    "PipelineRunLog",
+    "NFLSportMetrics",
+    "NBASportMetrics",
+    "MLBSportMetrics",
+    "NHLSportMetrics",
+    "CommandCenterResponse",
+    "SwipeDeckResponse",
+    "ArticleSummary",
+    "ArticleListResponse",
+    "PortfolioCurrentResponse",
+    "PortfolioPerformanceResponse",
+    "CorrelationsResponse",
+    "OpsStatusResponse",
+    "OpsTriggerRequest",
+    "OpsTriggerResponse"
+  ],
+  "schema_version": "1.0.0",
+  "source": "contracts/models.py"
+}

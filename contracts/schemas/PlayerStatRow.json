@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Normalized player game-log row with sport-specific advanced JSON metrics.",
+  "properties": {
+    "fantasy_points": {
+      "default": 0.0,
+      "title": "Fantasy Points",
+      "type": "number"
+    },
+    "game_date": {
+      "format": "date",
+      "title": "Game Date",
+      "type": "string"
+    },
+    "game_id": {
+      "title": "Game Id",
+      "type": "string"
+    },
+    "is_home": {
+      "title": "Is Home",
+      "type": "boolean"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "minutes_or_snaps": {
+      "minimum": 0.0,
+      "title": "Minutes Or Snaps",
+      "type": "number"
+    },
+    "opponent_abbr": {
+      "title": "Opponent Abbr",
+      "type": "string"
+    },
+    "opponent_team_id": {
+      "title": "Opponent Team Id",
+      "type": "string"
+    },
+    "player_id": {
+      "title": "Player Id",
+      "type": "string"
+    },
+    "player_name": {
+      "title": "Player Name",
+      "type": "string"
+    },
+    "points_or_primary": {
+      "title": "Points Or Primary",
+      "type": "number"
+    },
+    "position": {
+      "title": "Position",
+      "type": "string"
+    },
+    "season": {
+      "maximum": 2100,
+      "minimum": 2000,
+      "title": "Season",
+      "type": "integer"
+    },
+    "secondary_stat": {
+      "default": 0.0,
+      "title": "Secondary Stat",
+      "type": "number"
+    },
+    "source": {
+      "default": "replay",
+      "title": "Source",
+      "type": "string"
+    },
+    "sport_metrics": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Sport Metrics",
+      "type": "object"
+    },
+    "stat_id": {
+      "title": "Stat Id",
+      "type": "string"
+    },
+    "team_abbr": {
+      "title": "Team Abbr",
+      "type": "string"
+    },
+    "team_id": {
+      "title": "Team Id",
+      "type": "string"
+    },
+    "tertiary_stat": {
+      "default": 0.0,
+      "title": "Tertiary Stat",
+      "type": "number"
+    },
+    "usage_rate": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Usage Rate",
+      "type": "number"
+    },
+    "week_or_slate": {
+      "title": "Week Or Slate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "stat_id",
+    "game_id",
+    "player_id",
+    "player_name",
+    "team_id",
+    "team_abbr",
+    "opponent_team_id",
+    "opponent_abbr",
+    "league_id",
+    "season",
+    "week_or_slate",
+    "game_date",
+    "is_home",
+    "position",
+    "minutes_or_snaps",
+    "usage_rate",
+    "points_or_primary"
+  ],
+  "title": "PlayerStatRow",
+  "type": "object"
+}

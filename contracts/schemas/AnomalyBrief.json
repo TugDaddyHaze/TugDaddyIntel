@@ -1,0 +1,392 @@
+{
+  "$defs": {
+    "ChartDataPoint": {
+      "additionalProperties": false,
+      "description": "Universal plotted data point for Scrollytelling and Anomaly charts.",
+      "properties": {
+        "group": {
+          "default": "peer",
+          "title": "Group",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "is_highlight": {
+          "default": false,
+          "title": "Is Highlight",
+          "type": "boolean"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "meta": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Meta",
+          "type": "object"
+        },
+        "secondary_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Value"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "x",
+        "y"
+      ],
+      "title": "ChartDataPoint",
+      "type": "object"
+    },
+    "QuantHandoffLeg": {
+      "additionalProperties": false,
+      "description": "Reusable betting leg payload shared across Quant Lab, Swipe Cards, and Articles.",
+      "properties": {
+        "american_odds": {
+          "title": "American Odds",
+          "type": "integer"
+        },
+        "distribution_type": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "lognormal",
+            "poisson"
+          ],
+          "title": "Distribution Type",
+          "type": "string"
+        },
+        "entity_id": {
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_name": {
+          "title": "Entity Name",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "market_type": {
+          "default": "player_prop",
+          "enum": [
+            "moneyline",
+            "spread",
+            "total",
+            "player_prop"
+          ],
+          "title": "Market Type",
+          "type": "string"
+        },
+        "projected_mean": {
+          "title": "Projected Mean",
+          "type": "number"
+        },
+        "projected_std": {
+          "exclusiveMinimum": 0.0,
+          "title": "Projected Std",
+          "type": "number"
+        },
+        "side": {
+          "default": "over",
+          "enum": [
+            "over",
+            "under"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "stat_key": {
+          "title": "Stat Key",
+          "type": "string"
+        },
+        "stat_label": {
+          "title": "Stat Label",
+          "type": "string"
+        },
+        "team_abbr": {
+          "title": "Team Abbr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "entity_name",
+        "team_abbr",
+        "stat_key",
+        "stat_label",
+        "line",
+        "american_odds",
+        "projected_mean",
+        "projected_std"
+      ],
+      "title": "QuantHandoffLeg",
+      "type": "object"
+    },
+    "VerifiedNumericFact": {
+      "additionalProperties": false,
+      "description": "Single source-of-truth numeric fact used by the Fact-Grounding Validator.",
+      "properties": {
+        "formatted": {
+          "title": "Formatted",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "unit": {
+          "default": "",
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "value",
+        "formatted"
+      ],
+      "title": "VerifiedNumericFact",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fact-locked statistical discovery packet produced by the Anomaly Hunter.",
+  "properties": {
+    "anomaly_id": {
+      "title": "Anomaly Id",
+      "type": "string"
+    },
+    "anomaly_type": {
+      "enum": [
+        "Z_SCORE_OUTLIER",
+        "REGRESSION_DIVERGENCE",
+        "MATCHUP_CHASM",
+        "STREAK_OR_SPLIT_SHOCK"
+      ],
+      "title": "Anomaly Type",
+      "type": "string"
+    },
+    "baseline_value": {
+      "title": "Baseline Value",
+      "type": "number"
+    },
+    "candidate_legs": {
+      "items": {
+        "$ref": "#/$defs/QuantHandoffLeg"
+      },
+      "title": "Candidate Legs",
+      "type": "array"
+    },
+    "chart_dataset": {
+      "items": {
+        "$ref": "#/$defs/ChartDataPoint"
+      },
+      "title": "Chart Dataset",
+      "type": "array"
+    },
+    "detected_at_utc": {
+      "format": "date-time",
+      "title": "Detected At Utc",
+      "type": "string"
+    },
+    "entity_id": {
+      "title": "Entity Id",
+      "type": "string"
+    },
+    "entity_name": {
+      "title": "Entity Name",
+      "type": "string"
+    },
+    "entity_type": {
+      "enum": [
+        "player",
+        "team",
+        "matchup"
+      ],
+      "title": "Entity Type",
+      "type": "string"
+    },
+    "expected_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Value"
+    },
+    "game_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Game Id"
+    },
+    "headline_seed": {
+      "title": "Headline Seed",
+      "type": "string"
+    },
+    "league_id": {
+      "enum": [
+        "nfl",
+        "nba",
+        "mlb",
+        "nhl"
+      ],
+      "title": "League Id",
+      "type": "string"
+    },
+    "metric_key": {
+      "title": "Metric Key",
+      "type": "string"
+    },
+    "metric_label": {
+      "title": "Metric Label",
+      "type": "string"
+    },
+    "observed_value": {
+      "title": "Observed Value",
+      "type": "number"
+    },
+    "opponent_abbr": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Opponent Abbr"
+    },
+    "percentile": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Percentile",
+      "type": "number"
+    },
+    "sample_size": {
+      "minimum": 1,
+      "title": "Sample Size",
+      "type": "integer"
+    },
+    "season": {
+      "title": "Season",
+      "type": "integer"
+    },
+    "severity_score": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Severity Score",
+      "type": "number"
+    },
+    "team_abbr": {
+      "title": "Team Abbr",
+      "type": "string"
+    },
+    "verified_facts": {
+      "items": {
+        "$ref": "#/$defs/VerifiedNumericFact"
+      },
+      "title": "Verified Facts",
+      "type": "array"
+    },
+    "week_or_slate": {
+      "title": "Week Or Slate",
+      "type": "string"
+    },
+    "window_label": {
+      "title": "Window Label",
+      "type": "string"
+    },
+    "z_score": {
+      "title": "Z Score",
+      "type": "number"
+    }
+  },
+  "required": [
+    "anomaly_id",
+    "league_id",
+    "season",
+    "week_or_slate",
+    "anomaly_type",
+    "entity_type",
+    "entity_id",
+    "entity_name",
+    "team_abbr",
+    "metric_key",
+    "metric_label",
+    "window_label",
+    "observed_value",
+    "baseline_value",
+    "z_score",
+    "percentile",
+    "sample_size",
+    "severity_score",
+    "headline_seed",
+    "verified_facts",
+    "chart_dataset",
+    "candidate_legs",
+    "detected_at_utc"
+  ],
+  "title": "AnomalyBrief",
+  "type": "object"
+}
