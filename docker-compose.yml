@@ -1,0 +1,74 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: tugdaddybets-api
+    environment:
+      DATA_DIR: /data
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      OPS_API_KEY: ${OPS_API_KEY:-}
+      ODDS_API_KEY: ${ODDS_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GITHUB_ACTIONS_URL: ${GITHUB_ACTIONS_URL:-}
+      AUTO_SEED_IF_EMPTY: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - sports_intel_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: tugdaddybets-scheduler
+    command:
+      - python
+      - -m
+      - automation.scheduler
+      - --mode
+      - ${PIPELINE_MODE:-auto}
+      - --data-dir
+      - /data
+      - --no-export
+    environment:
+      DATA_DIR: /data
+      ODDS_API_KEY: ${ODDS_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TZ: America/New_York
+    volumes:
+      - sports_intel_data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_DATA_MODE: ${NEXT_PUBLIC_DATA_MODE:-api}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_STATIC_DATA_BASE_URL: ${NEXT_PUBLIC_STATIC_DATA_BASE_URL:-/data}
+        NEXT_PUBLIC_GITHUB_ACTIONS_URL: ${NEXT_PUBLIC_GITHUB_ACTIONS_URL:-}
+    container_name: tugdaddybets-web
+    environment:
+      NEXT_PUBLIC_DATA_MODE: ${NEXT_PUBLIC_DATA_MODE:-api}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  sports_intel_data:
