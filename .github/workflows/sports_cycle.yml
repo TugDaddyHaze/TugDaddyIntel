@@ -1,0 +1,148 @@
+name: TugDaddyBets Autonomous Sports Cycle
+
+on:
+  schedule:
+    # Daily 07:00 ET (12:00 UTC EST) full multi-sport rollup & grading
+    - cron: "0 12 * * *"
+    # MLB 11:00 ET (16:00 UTC EST) morning slate & weather refresh
+    - cron: "0 16 * * *"
+    # MLB / NBA / NHL 17:00 ET (22:00 UTC EST) evening slate refresh
+    - cron: "0 22 * * *"
+    # NFL TNF 19:00 ET (Fri 00:00 UTC EST) pre-kickoff refresh
+    - cron: "0 0 * * 5"
+    # NFL Sunday Main Slate 11:30 ET (16:30 UTC EST) inactives & weather refresh
+    - cron: "30 16 * * 0"
+    # NFL MNF 19:00 ET (Tue 00:00 UTC EST) pre-kickoff refresh
+    - cron: "0 0 * * 2"
+    # Mon 08:00 ET (13:00 UTC EST) NBA/MLB/NHL editorial & swipe deck drop
+    - cron: "0 13 * * 1"
+    # Tue & Wed 09:00 ET (14:00 UTC EST) NFL editorial drops
+    - cron: "0 14 * * 2,3"
+  workflow_dispatch:
+    inputs:
+      sport:
+        description: "League scope to execute"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - nfl
+          - nba
+          - mlb
+          - nhl
+      mode:
+        description: "Ingestion mode (auto falls back cleanly to replay when keys are unset)"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - live
+          - replay
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tugdaddybets-data-branch
+  cancel-in-progress: false
+
+jobs:
+  run-cycle:
+    name: Run 8-Stage Pipeline & Publish data Branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATA_DIR: /tmp/tugdaddybets-db
+      EXPORT_DIR: /tmp/tugdaddybets-data
+      PYTHONPATH: .
+      ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GITHUB_ACTIONS_URL: https://github.com/${{ github.repository }}/actions/workflows/sports_cycle.yml
+
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Resolve sport and mode scope
+        id: scope
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "sport=${{ inputs.sport }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            HOUR_UTC=$(date -u +%H)
+            DOW_UTC=$(date -u +%u)
+            if [ "$HOUR_UTC" = "12" ] || [ "$HOUR_UTC" = "13" ]; then
+              echo "sport=all" >> "$GITHUB_OUTPUT"
+            elif [ "$HOUR_UTC" = "16" ] && [ "$DOW_UTC" = "7" ]; then
+              echo "sport=nfl" >> "$GITHUB_OUTPUT"
+            elif [ "$HOUR_UTC" = "16" ]; then
+              echo "sport=mlb" >> "$GITHUB_OUTPUT"
+            elif [ "$HOUR_UTC" = "00" ] || [ "$HOUR_UTC" = "14" ]; then
+              echo "sport=nfl" >> "$GITHUB_OUTPUT"
+            else
+              echo "sport=all" >> "$GITHUB_OUTPUT"
+            fi
+            echo "mode=auto" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Execute 8-stage autonomous pipeline & static snapshot export
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$DATA_DIR" "$EXPORT_DIR"
+          SPORT="${{ steps.scope.outputs.sport }}"
+          MODE="${{ steps.scope.outputs.mode }}"
+          # On ephemeral runners, hydrate all 4 leagues before a single-sport cycle
+          # so force-pushing the orphan `data` branch never wipes the other 3 leagues.
+          if [ "$SPORT" != "all" ]; then
+            echo "Hydrating baseline 4-league warehouse before targeted $SPORT ($MODE) cycle..."
+            python -m automation.runner \
+              --sport all \
+              --mode replay \
+              --triggered-by github_actions \
+              --data-dir "$DATA_DIR" \
+              --no-export
+          fi
+          python -m automation.runner \
+            --sport "$SPORT" \
+            --mode "$MODE" \
+            --triggered-by github_actions \
+            --data-dir "$DATA_DIR" \
+            --export-dir "$EXPORT_DIR"
+
+      - name: Prepare GitHub Pages static JSON metadata
+        run: |
+          touch "$EXPORT_DIR/.nojekyll"
+          ls -la "$EXPORT_DIR"
+
+      - name: Publish snapshots ONLY to orphan data branch (zero main commits)
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK_DIR=$(mktemp -d)
+          cp -r "$EXPORT_DIR"/. "$WORK_DIR/"
+          cd "$WORK_DIR"
+          git init -b data
+          git config user.name "tugdaddybets-bot"
+          git config user.email "bot@tugdaddybets.local"
+          git add -A
+          git commit -m "chore(data): refresh ${{ steps.scope.outputs.sport }} (${{ steps.scope.outputs.mode }}) snapshots [skip ci]"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin data

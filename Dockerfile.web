@@ -1,0 +1,45 @@
+FROM node:22-alpine AS base
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+FROM base AS deps
+WORKDIR /app
+COPY contracts ./contracts
+COPY web/package.json web/pnpm-lock.yaml* ./web/
+RUN pnpm --dir web install --frozen-lockfile || pnpm --dir web install
+
+FROM base AS builder
+WORKDIR /app
+ARG NEXT_PUBLIC_DATA_MODE=api
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ARG NEXT_PUBLIC_STATIC_DATA_BASE_URL=/data
+ARG NEXT_PUBLIC_GITHUB_ACTIONS_URL=""
+ARG NEXT_EXPORT=false
+
+ENV NEXT_PUBLIC_DATA_MODE=$NEXT_PUBLIC_DATA_MODE \
+    NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_STATIC_DATA_BASE_URL=$NEXT_PUBLIC_STATIC_DATA_BASE_URL \
+    NEXT_PUBLIC_GITHUB_ACTIONS_URL=$NEXT_PUBLIC_GITHUB_ACTIONS_URL \
+    NEXT_EXPORT=$NEXT_EXPORT \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=deps /app/web/node_modules ./web/node_modules
+COPY contracts ./contracts
+COPY web ./web
+RUN pnpm --dir web run build
+
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+COPY --from=builder /app/web ./web
+COPY --from=builder /app/contracts ./contracts
+
+EXPOSE 3000
+
+CMD ["pnpm", "--dir", "web", "run", "start"]

@@ -1,0 +1,31 @@
+[build]
+  command = "rm -rf web/.next web/out && NEXT_EXPORT=true NEXT_PUBLIC_DATA_MODE=static pnpm --dir web run build"
+  publish = "web/out"
+  ignore = "git log -1 --pretty=%B | grep -q '\\[skip ci\\]' || [ \"$BRANCH\" = \"data\" ]"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_EXPORT = "true"
+  NEXT_PUBLIC_DATA_MODE = "static"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "public, max-age=300, stale-while-revalidate=600"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[redirects]]
+  from = "/stories/:slug"
+  to = "/stories/:slug/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
