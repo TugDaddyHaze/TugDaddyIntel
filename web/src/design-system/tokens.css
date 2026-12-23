@@ -1,0 +1,273 @@
+/* ==========================================================================
+   TugDaddyBets v2.0 — "Obsidian Telemetry" Design System Tokens
+   Deep volcanic surfaces, hairline luminance borders, dynamic 5-league
+   palettes, inline SVG film grain, and GPU-safe motion safeguards.
+   ========================================================================== */
+
+:root {
+  /* Core Obsidian Surfaces */
+  --bg-canvas: #06080D;
+  --bg-surface: #0D1119;
+  --bg-elevated: #151B28;
+  --bg-inset: #090C13;
+  --bg-glass: rgba(13, 17, 25, 0.80);
+  --bg-glass-elevated: rgba(21, 27, 40, 0.86);
+
+  /* Hairline Borders & Specular Highlights */
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.045);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  /* Typography Ink Hierarchy */
+  --text-primary: #F3F5F8;
+  --text-secondary: #9AA4B2;
+  --text-muted: #647084;
+
+  /* Semantic Telemetry Signals */
+  --signal-positive: #10B981;
+  --signal-negative: #F43F5E;
+  --signal-warning: #F59E0B;
+  --signal-info: #38BDF8;
+  --signal-neutral: #94A3B8;
+
+  /* Weather Script Risk Palette */
+  --weather-dome: #38BDF8;
+  --weather-clean: #10B981;
+  --weather-moderate: #F59E0B;
+  --weather-severe: #F43F5E;
+
+  /* Default Dynamic Sport Tokens (ALL) */
+  --accent-primary: #EAB308;
+  --accent-secondary: #6366F1;
+  --accent-primary-rgb: 234, 179, 8;
+  --accent-secondary-rgb: 99, 102, 241;
+  --accent-soft: rgba(234, 179, 8, 0.11);
+  --accent-glow: rgba(234, 179, 8, 0.18);
+  --accent-border: rgba(234, 179, 8, 0.34);
+
+  /* Typography Font Stacks (bound to next/font vars when present) */
+  --font-display-stack: var(--font-display, "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif);
+  --font-sans-stack: var(--font-sans, "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-mono-stack: var(--font-mono, "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+
+  /* Elevation & Geometry */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-obsidian: 0 14px 36px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-elevated: 0 22px 54px -16px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --ease-telemetry: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   Dynamic 5-League Palette Overrides
+   ========================================================================== */
+
+[data-sport="all"] {
+  --accent-primary: #EAB308;
+  --accent-secondary: #6366F1;
+  --accent-primary-rgb: 234, 179, 8;
+  --accent-secondary-rgb: 99, 102, 241;
+  --accent-soft: rgba(234, 179, 8, 0.11);
+  --accent-glow: rgba(234, 179, 8, 0.18);
+  --accent-border: rgba(234, 179, 8, 0.34);
+}
+
+[data-sport="nfl"] {
+  --accent-primary: #10B981;
+  --accent-secondary: #F59E0B;
+  --accent-primary-rgb: 16, 185, 129;
+  --accent-secondary-rgb: 245, 158, 11;
+  --accent-soft: rgba(16, 185, 129, 0.11);
+  --accent-glow: rgba(16, 185, 129, 0.18);
+  --accent-border: rgba(16, 185, 129, 0.34);
+}
+
+[data-sport="nba"] {
+  --accent-primary: #F97316;
+  --accent-secondary: #EF4444;
+  --accent-primary-rgb: 249, 115, 22;
+  --accent-secondary-rgb: 239, 68, 68;
+  --accent-soft: rgba(249, 115, 22, 0.11);
+  --accent-glow: rgba(249, 115, 22, 0.18);
+  --accent-border: rgba(249, 115, 22, 0.34);
+}
+
+[data-sport="mlb"] {
+  --accent-primary: #3B82F6;
+  --accent-secondary: #E11D48;
+  --accent-primary-rgb: 59, 130, 246;
+  --accent-secondary-rgb: 225, 29, 72;
+  --accent-soft: rgba(59, 130, 246, 0.11);
+  --accent-glow: rgba(59, 130, 246, 0.18);
+  --accent-border: rgba(59, 130, 246, 0.34);
+}
+
+[data-sport="nhl"] {
+  --accent-primary: #06B6D4;
+  --accent-secondary: #8B5CF6;
+  --accent-primary-rgb: 6, 182, 212;
+  --accent-secondary-rgb: 139, 92, 246;
+  --accent-soft: rgba(6, 182, 212, 0.11);
+  --accent-glow: rgba(6, 182, 212, 0.18);
+  --accent-border: rgba(6, 182, 212, 0.34);
+}
+
+/* ==========================================================================
+   Base & Atmospheric Utilities (No Cliché Grids / Particle Meshes)
+   ========================================================================== */
+
+.obsidian-canvas {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans-stack);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle inline SVG noise/grain overlay for tactile volcanic depth */
+.obsidian-grain {
+  position: relative;
+}
+
+.obsidian-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.032;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='tdbNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23tdbNoise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  z-index: 0;
+}
+
+/* Ambient radial bloom anchored to the active league palette */
+.obsidian-bloom {
+  background-image:
+    radial-gradient(
+      900px 460px at 12% -8%,
+      rgba(var(--accent-primary-rgb), 0.105),
+      transparent 62%
+    ),
+    radial-gradient(
+      760px 420px at 92% 4%,
+      rgba(var(--accent-secondary-rgb), 0.075),
+      transparent 64%
+    );
+  transition: background-image 420ms var(--ease-telemetry);
+}
+
+/* Layered Obsidian Panel Surfaces */
+.telemetry-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-obsidian);
+}
+
+.telemetry-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-elevated);
+}
+
+.telemetry-glass {
+  background-color: var(--bg-glass);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-obsidian);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.telemetry-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   Typography Utilities
+   ========================================================================== */
+
+.font-display {
+  font-family: var(--font-display-stack);
+  letter-spacing: -0.025em;
+}
+
+.font-sans {
+  font-family: var(--font-sans-stack);
+}
+
+.font-mono {
+  font-family: var(--font-mono-stack);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.telemetry-num {
+  font-family: var(--font-mono-stack);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.015em;
+}
+
+.telemetry-kicker {
+  font-family: var(--font-mono-stack);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Accessible Focus & Subtle Scrollbar Polish
+   ========================================================================== */
+
+.telemetry-focus:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.telemetry-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.telemetry-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.telemetry-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.telemetry-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+.telemetry-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+}
+
+/* ==========================================================================
+   Reduced Motion Safeguards
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
