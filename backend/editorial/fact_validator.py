@@ -174,7 +174,7 @@ def _add_handoff_leg_values(
     leg: QuantHandoffLeg,
 ) -> None:
     """Add all verified numeric fields from a `QuantHandoffLeg`."""
-    _add_value_variants(signed_target, unsigned_target, leg.line)
+    _add_value_variants(signed_target, unsigned_target, leg.line, include_pct_scale=False)
     _add_value_variants(signed_target, unsigned_target, leg.american_odds, include_pct_scale=False)
     _add_value_variants(
         signed_target,
@@ -182,10 +182,20 @@ def _add_handoff_leg_values(
         leg.opp_american_odds,
         include_pct_scale=False,
     )
-    _add_value_variants(signed_target, unsigned_target, leg.projected_mean)
-    _add_value_variants(signed_target, unsigned_target, leg.projected_std)
-    _add_value_variants(signed_target, unsigned_target, leg.weibull_hazard_pct)
-    _add_value_variants(signed_target, unsigned_target, leg.shrinkage_tau_pct)
+    _add_value_variants(signed_target, unsigned_target, leg.projected_mean, include_pct_scale=False)
+    _add_value_variants(signed_target, unsigned_target, leg.projected_std, include_pct_scale=False)
+    _add_value_variants(
+        signed_target,
+        unsigned_target,
+        leg.weibull_hazard_pct,
+        include_pct_scale=False,
+    )
+    _add_value_variants(
+        signed_target,
+        unsigned_target,
+        leg.shrinkage_tau_pct,
+        include_pct_scale=False,
+    )
 
 
 def _add_portfolio_entry_values(
@@ -193,7 +203,12 @@ def _add_portfolio_entry_values(
     unsigned_target: set[float],
     entry: PortfolioEntry,
 ) -> None:
-    """Add all verified numeric fields from a `PortfolioEntry`."""
+    """Add core grounded numeric fields from a matched `PortfolioEntry`.
+
+    Intentionally excludes unreferenced secondary noise (`multi_book.quotes`,
+    `script_scenarios`, `conviction_score`, `weather_risk_score`) so unrelated
+    numbers cannot inflate the whitelist and mask hallucinated statistics.
+    """
     _add_value_variants(
         signed_target,
         unsigned_target,
@@ -203,90 +218,97 @@ def _add_portfolio_entry_values(
     _add_value_variants(signed_target, unsigned_target, entry.independent_prob)
     _add_value_variants(signed_target, unsigned_target, entry.correlated_prob)
     _add_value_variants(signed_target, unsigned_target, entry.book_implied_prob)
-    _add_value_variants(signed_target, unsigned_target, entry.correlation_lift_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.ev_raw_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.ev_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.kelly_raw_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.recommended_stake_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.recommended_units)
-    _add_value_variants(signed_target, unsigned_target, entry.conviction_score)
     _add_value_variants(
         signed_target,
         unsigned_target,
-        entry.weather_risk_score,
+        entry.correlation_lift_pct,
         include_pct_scale=False,
     )
-    _add_value_variants(signed_target, unsigned_target, entry.clv_pct)
-    _add_value_variants(signed_target, unsigned_target, entry.pnl_units)
+    _add_value_variants(signed_target, unsigned_target, entry.ev_pct, include_pct_scale=False)
+    _add_value_variants(
+        signed_target,
+        unsigned_target,
+        entry.recommended_stake_pct,
+        include_pct_scale=False,
+    )
+    _add_value_variants(
+        signed_target,
+        unsigned_target,
+        entry.recommended_units,
+        include_pct_scale=False,
+    )
     _add_value_variants(signed_target, unsigned_target, len(entry.legs), include_pct_scale=False)
 
-    # Edge deltas in percentage points between model and book implied probabilities
-    edge_pp = (entry.correlated_prob - entry.book_implied_prob) * 100.0
-    _add_value_variants(signed_target, unsigned_target, edge_pp, include_pct_scale=False)
-    lift_pp = (entry.correlated_prob - entry.independent_prob) * 100.0
-    _add_value_variants(signed_target, unsigned_target, lift_pp, include_pct_scale=False)
-
     for leg in entry.legs:
-        _add_value_variants(signed_target, unsigned_target, leg.line)
+        _add_value_variants(signed_target, unsigned_target, leg.line, include_pct_scale=False)
         _add_value_variants(
             signed_target,
             unsigned_target,
             leg.odds_american,
             include_pct_scale=False,
         )
-        _add_value_variants(signed_target, unsigned_target, leg.model_prob_raw)
-        _add_value_variants(signed_target, unsigned_target, leg.model_prob_surv)
         _add_value_variants(signed_target, unsigned_target, leg.model_prob)
         _add_value_variants(signed_target, unsigned_target, leg.book_implied_prob)
         _add_value_variants(signed_target, unsigned_target, leg.power_devig_prob)
-        _add_value_variants(signed_target, unsigned_target, leg.weibull_hazard_pct)
-        _add_value_variants(signed_target, unsigned_target, leg.shrinkage_tau_pct)
-        _add_value_variants(signed_target, unsigned_target, leg.vig_hold_pct)
         _add_value_variants(
             signed_target,
             unsigned_target,
-            leg.weather_risk_score,
+            leg.weibull_hazard_pct,
             include_pct_scale=False,
         )
-        leg_edge_pp = (leg.model_prob - leg.power_devig_prob) * 100.0
-        _add_value_variants(signed_target, unsigned_target, leg_edge_pp, include_pct_scale=False)
-        if leg.multi_book is not None:
-            mb = leg.multi_book
-            _add_value_variants(signed_target, unsigned_target, mb.best_line)
-            _add_value_variants(
-                signed_target,
-                unsigned_target,
-                mb.best_odds_american,
-                include_pct_scale=False,
-            )
-            _add_value_variants(signed_target, unsigned_target, mb.best_ev_pct)
-            _add_value_variants(signed_target, unsigned_target, mb.consensus_novig_prob)
-            _add_value_variants(signed_target, unsigned_target, mb.synthetic_hold_pct)
-            _add_value_variants(signed_target, unsigned_target, mb.middle_gap_units)
-            for quote in mb.quotes:
-                _add_value_variants(signed_target, unsigned_target, quote.line)
-                _add_value_variants(
-                    signed_target,
-                    unsigned_target,
-                    quote.odds_american,
-                    include_pct_scale=False,
-                )
-                _add_value_variants(signed_target, unsigned_target, quote.implied_prob)
-                _add_value_variants(signed_target, unsigned_target, quote.ev_pct)
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            leg.shrinkage_tau_pct,
+            include_pct_scale=False,
+        )
 
     for hleg in entry.quant_handoff.legs:
         _add_handoff_leg_values(signed_target, unsigned_target, hleg)
 
-    for scenario in entry.script_scenarios:
-        _add_value_variants(signed_target, unsigned_target, scenario.prior_weight_pct)
-        _add_value_variants(signed_target, unsigned_target, scenario.projected_prob)
-        _add_value_variants(signed_target, unsigned_target, scenario.ev_pct)
-        _add_value_variants(
-            signed_target,
-            unsigned_target,
-            scenario.fair_american_odds,
-            include_pct_scale=False,
-        )
+
+def _select_relevant_portfolio_entries(
+    portfolio: WeeklyPortfolio,
+    *,
+    entity_ids: Sequence[str] = (),
+    game_id: str | None = None,
+    handoff_legs: Sequence[QuantHandoffLeg] = (),
+) -> list[PortfolioEntry]:
+    """Select only the `PortfolioEntry` objects directly referenced by an article or card."""
+    all_entries: list[PortfolioEntry] = [
+        *portfolio.core_singles,
+        *portfolio.correlated_parlays,
+        *portfolio.asymmetric_longshots,
+    ]
+    if not all_entries:
+        return []
+
+    # Priority 1: exact handoff leg signature match (game_id + entity/stat set)
+    if handoff_legs:
+        target_sig = {(leg.entity_id, leg.stat_key) for leg in handoff_legs}
+        exact_matches = [
+            entry
+            for entry in all_entries
+            if (game_id is None or entry.game_id == game_id)
+            and {(leg.entity_id, leg.stat_key) for leg in entry.legs} == target_sig
+        ]
+        if exact_matches:
+            return exact_matches
+
+    # Priority 2: entries matching any explicitly targeted entity_id
+    id_set = {eid for eid in entity_ids if eid}
+    if id_set:
+        entity_matches = [
+            entry for entry in all_entries if any(leg.entity_id in id_set for leg in entry.legs)
+        ]
+        if game_id is not None:
+            scoped = [entry for entry in entity_matches if entry.game_id == game_id]
+            if scoped:
+                return scoped
+        if entity_matches:
+            return entity_matches
+
+    return []
 
 
 def build_fact_whitelist(
@@ -294,8 +316,17 @@ def build_fact_whitelist(
     portfolio: WeeklyPortfolio | None = None,
     *,
     extra_values: Sequence[float] = (),
+    entity_ids: Sequence[str] | None = None,
+    game_id: str | None = None,
+    handoff_legs: Sequence[QuantHandoffLeg] = (),
 ) -> FactWhitelist:
-    """Build the verified numeric whitelist from `AnomalyBrief` and optional `WeeklyPortfolio`.
+    """Build a tightly scoped numeric whitelist from `AnomalyBrief` and optional `WeeklyPortfolio`.
+
+    When `portfolio` is supplied alongside a `brief` or explicit scoping filters
+    (`entity_ids` / `game_id` / `handoff_legs`), only portfolio-level caps/summary
+    values and matching `PortfolioEntry` core fields are whitelisted. Unreferenced
+    noise (`multi_book.quotes`, `script_scenarios`, `atomic_distribution.buckets`,
+    `conviction_score`, `weather_risk_score`) is excluded to prevent false accepts.
 
     Includes rounding variants (`1dp`, `2dp`, `3dp`, rounded `int`, unsigned `abs`, and
     `100 * v` percentage scaling for decimal probabilities/ratios strictly in `(0, 1)`).
@@ -307,20 +338,30 @@ def build_fact_whitelist(
         _add_value_variants(signed_target, unsigned_target, brief.observed_value)
         _add_value_variants(signed_target, unsigned_target, brief.baseline_value)
         _add_value_variants(signed_target, unsigned_target, brief.expected_value)
-        _add_value_variants(signed_target, unsigned_target, brief.z_score)
-        _add_value_variants(signed_target, unsigned_target, brief.percentile)
+        _add_value_variants(signed_target, unsigned_target, brief.z_score, include_pct_scale=False)
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            brief.percentile,
+            include_pct_scale=False,
+        )
         _add_value_variants(
             signed_target,
             unsigned_target,
             brief.sample_size,
             include_pct_scale=False,
         )
-        _add_value_variants(signed_target, unsigned_target, brief.severity_score)
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            brief.severity_score,
+            include_pct_scale=False,
+        )
         _add_value_variants(signed_target, unsigned_target, brief.season, include_pct_scale=False)
 
         # Deterministic deltas directly derivable from brief core numbers
         delta_abs = brief.observed_value - brief.baseline_value
-        _add_value_variants(signed_target, unsigned_target, delta_abs)
+        _add_value_variants(signed_target, unsigned_target, delta_abs, include_pct_scale=False)
         if abs(brief.baseline_value) > 1e-6:
             delta_pct = (
                 (brief.observed_value - brief.baseline_value) / abs(brief.baseline_value)
@@ -328,15 +369,26 @@ def build_fact_whitelist(
             _add_value_variants(signed_target, unsigned_target, delta_pct, include_pct_scale=False)
         if brief.expected_value is not None:
             reg_gap = brief.observed_value - brief.expected_value
-            _add_value_variants(signed_target, unsigned_target, reg_gap)
+            _add_value_variants(signed_target, unsigned_target, reg_gap, include_pct_scale=False)
 
         for fact in brief.verified_facts:
-            _add_value_variants(signed_target, unsigned_target, fact.value)
+            is_pct_or_odds = fact.unit in ("%", "/100", "american", "games", "SD")
+            _add_value_variants(
+                signed_target,
+                unsigned_target,
+                fact.value,
+                include_pct_scale=not is_pct_or_odds,
+            )
 
         for pt in brief.chart_dataset:
-            _add_value_variants(signed_target, unsigned_target, pt.x)
-            _add_value_variants(signed_target, unsigned_target, pt.y)
-            _add_value_variants(signed_target, unsigned_target, pt.secondary_value)
+            _add_value_variants(signed_target, unsigned_target, pt.x, include_pct_scale=False)
+            _add_value_variants(signed_target, unsigned_target, pt.y, include_pct_scale=False)
+            _add_value_variants(
+                signed_target,
+                unsigned_target,
+                pt.secondary_value,
+                include_pct_scale=False,
+            )
 
         for leg in brief.candidate_legs:
             _add_handoff_leg_values(signed_target, unsigned_target, leg)
@@ -360,12 +412,42 @@ def build_fact_whitelist(
             include_pct_scale=False,
         )
         _add_value_variants(signed_target, unsigned_target, portfolio.kelly_fraction)
-        _add_value_variants(signed_target, unsigned_target, portfolio.total_allocated_pct)
-        _add_value_variants(signed_target, unsigned_target, portfolio.max_single_play_cap_pct)
-        _add_value_variants(signed_target, unsigned_target, portfolio.max_game_exposure_cap_pct)
-        _add_value_variants(signed_target, unsigned_target, portfolio.max_slate_exposure_cap_pct)
-        _add_value_variants(signed_target, unsigned_target, portfolio.expected_portfolio_ev_pct)
-        _add_value_variants(signed_target, unsigned_target, portfolio.active_units)
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.total_allocated_pct,
+            include_pct_scale=False,
+        )
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.max_single_play_cap_pct,
+            include_pct_scale=False,
+        )
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.max_game_exposure_cap_pct,
+            include_pct_scale=False,
+        )
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.max_slate_exposure_cap_pct,
+            include_pct_scale=False,
+        )
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.expected_portfolio_ev_pct,
+            include_pct_scale=False,
+        )
+        _add_value_variants(
+            signed_target,
+            unsigned_target,
+            portfolio.active_units,
+            include_pct_scale=False,
+        )
         _add_value_variants(
             signed_target,
             unsigned_target,
@@ -375,47 +457,32 @@ def build_fact_whitelist(
         _add_metadata_numbers(signed_target, unsigned_target, portfolio.week_or_slate)
         _add_metadata_numbers(signed_target, unsigned_target, portfolio.allocation_profile)
 
-        for exp in portfolio.exposure_by_game:
-            _add_value_variants(signed_target, unsigned_target, exp.allocated_pct)
-            _add_value_variants(signed_target, unsigned_target, exp.cap_pct)
+        scope_ids: tuple[str, ...]
+        if entity_ids is not None:
+            scope_ids = tuple(entity_ids)
+        elif brief is not None:
+            scope_ids = (brief.entity_id, *(leg.entity_id for leg in brief.candidate_legs))
+        else:
+            scope_ids = ()
 
-        if portfolio.atomic_distribution is not None:
-            ad = portfolio.atomic_distribution
-            _add_value_variants(
-                signed_target,
-                unsigned_target,
-                ad.unique_prop_count,
-                include_pct_scale=False,
+        scope_gid = game_id if game_id is not None else (brief.game_id if brief else None)
+        if scope_ids or scope_gid or handoff_legs:
+            matched_entries = _select_relevant_portfolio_entries(
+                portfolio,
+                entity_ids=scope_ids,
+                game_id=scope_gid,
+                handoff_legs=handoff_legs,
             )
-            _add_value_variants(
-                signed_target,
-                unsigned_target,
-                ad.num_states,
-                include_pct_scale=False,
-            )
-            _add_value_variants(
-                signed_target,
-                unsigned_target,
-                ad.shared_legs_count,
-                include_pct_scale=False,
-            )
-            _add_value_variants(signed_target, unsigned_target, ad.total_staked_units)
-            _add_value_variants(signed_target, unsigned_target, ad.expected_net_units)
-            _add_value_variants(signed_target, unsigned_target, ad.median_net_units)
-            _add_value_variants(signed_target, unsigned_target, ad.max_net_units)
-            _add_value_variants(signed_target, unsigned_target, ad.prob_profit_pct)
-            _add_value_variants(signed_target, unsigned_target, ad.prob_strong_pct)
-            for bucket in ad.buckets:
-                _add_value_variants(signed_target, unsigned_target, bucket.lo_units)
-                _add_value_variants(signed_target, unsigned_target, bucket.hi_units)
-                _add_value_variants(signed_target, unsigned_target, bucket.prob_pct)
-
-        for entry in (
-            *portfolio.core_singles,
-            *portfolio.correlated_parlays,
-            *portfolio.asymmetric_longshots,
-        ):
-            _add_portfolio_entry_values(signed_target, unsigned_target, entry)
+            for entry in matched_entries:
+                _add_portfolio_entry_values(signed_target, unsigned_target, entry)
+        elif brief is None:
+            # Unscoped standalone portfolio whitelist fallback (still excludes noise fields)
+            for entry in (
+                *portfolio.core_singles,
+                *portfolio.correlated_parlays,
+                *portfolio.asymmetric_longshots,
+            ):
+                _add_portfolio_entry_values(signed_target, unsigned_target, entry)
 
     for val in extra_values:
         _add_value_variants(signed_target, unsigned_target, val)
@@ -499,9 +566,17 @@ def audit_article_grounding(
     Checks every numeric token across `title`, `dek`, `hero_thesis`, every step's
     `heading`, `body_markdown`, and `pull_quote`, `key_stat_badges`, and
     `portfolio_angle.thesis_summary` against the verified `AnomalyBrief` (and optional
-    `WeeklyPortfolio`) whitelist.
+    scoped `WeeklyPortfolio` entries matching this article's entities/legs).
     """
-    whitelist = build_fact_whitelist(brief=brief, portfolio=portfolio)
+    handoff = article.portfolio_angle.quant_handoff
+    entity_ids = (brief.entity_id, *(leg.entity_id for leg in handoff.legs))
+    whitelist = build_fact_whitelist(
+        brief=brief,
+        portfolio=portfolio,
+        entity_ids=entity_ids,
+        game_id=handoff.game_id,
+        handoff_legs=handoff.legs,
+    )
     prose_fields: list[tuple[str, str]] = [
         ("title", article.title),
         ("dek", article.dek),
@@ -531,10 +606,11 @@ def audit_swipe_card_grounding(
     """Hard-gate fact-grounding audit for a `SwipeCard`.
 
     Checks every numeric token across `headline`, `sharp_take`, `hero_stat`, and
-    `delta_pill` against the verified `AnomalyBrief` and/or `WeeklyPortfolio`
-    whitelist. If both `brief` and `portfolio` are `None`, falls back to verifying
-    prose against the card's own structured numeric telemetry fields (`sparkline_series`,
-    `ev_pct`, `correlation_lift_pct`, `confidence_score`, `quant_handoff` legs, `season`).
+    `delta_pill` against the verified `AnomalyBrief` and/or scoped `WeeklyPortfolio`
+    entry matching this card's entity/legs. If both `brief` and `portfolio` are `None`,
+    falls back to verifying prose against the card's own structured numeric telemetry
+    fields (`sparkline_series`, `ev_pct`, `correlation_lift_pct`, `confidence_score`,
+    `quant_handoff` legs, `season`).
     """
     extra_values: list[float] = []
     if brief is None and portfolio is None:
@@ -561,10 +637,14 @@ def audit_swipe_card_grounding(
             if leg.opp_american_odds is not None:
                 extra_values.append(float(leg.opp_american_odds))
 
+    entity_ids = (card.entity_id, *(leg.entity_id for leg in card.quant_handoff.legs))
     whitelist = build_fact_whitelist(
         brief=brief,
         portfolio=portfolio,
         extra_values=extra_values,
+        entity_ids=entity_ids,
+        game_id=card.game_id,
+        handoff_legs=card.quant_handoff.legs,
     )
     prose_fields: list[tuple[str, str]] = [
         ("headline", card.headline),
