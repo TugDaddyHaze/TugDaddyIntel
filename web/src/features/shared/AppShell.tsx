@@ -21,7 +21,12 @@ import {
   formatCurrency,
   useSportTheme,
 } from "@/design-system";
-import { DATA_MODE, getCommandCenter, getOpsStatus } from "./api";
+import {
+  getActiveDataMode,
+  getCommandCenter,
+  getOpsStatus,
+  subscribeDataMode,
+} from "./api";
 import { OpsDrawer } from "./OpsDrawer";
 import { useTelemetryRefreshToken } from "./telemetryBus";
 
@@ -73,45 +78,16 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 function BrandCrest() {
   return (
-    <svg
-      viewBox="0 0 36 36"
-      width={32}
-      height={32}
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <defs>
-        <linearGradient id="tdb-crest-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--accent-primary)" />
-          <stop offset="100%" stopColor="var(--accent-secondary)" />
-        </linearGradient>
-      </defs>
-      <rect
-        x={1.5}
-        y={1.5}
-        width={33}
-        height={33}
-        rx={9}
-        fill="#0D1119"
-        stroke="url(#tdb-crest-grad)"
-        strokeWidth={1.5}
+    <span className="relative inline-flex h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-[var(--accent-border)] bg-[#0D1119] shadow-sm sm:h-9 sm:w-9">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/tugdaddybets-logo.jpg"
+        alt="TugDaddyBets Logo"
+        width={36}
+        height={36}
+        className="h-full w-full object-cover"
       />
-      <path
-        d="M9 12.5H27M18 12.5V25.5"
-        stroke="var(--accent-primary)"
-        strokeWidth={2.5}
-        strokeLinecap="round"
-      />
-      <path
-        d="M11 23L15.5 19L19.5 21.5L25.5 16"
-        fill="none"
-        stroke="#F3F5F8"
-        strokeWidth={1.75}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx={25.5} cy={16} r={2} fill="var(--accent-primary)" />
-    </svg>
+    </span>
   );
 }
 
@@ -127,6 +103,12 @@ export function AppShell({ children }: AppShellProps) {
   const [opsOpen, setOpsOpen] = useState(false);
   const [opsStatus, setOpsStatus] = useState<OpsStatusResponse | null>(null);
   const [kpis, setKpis] = useState<PortfolioKPIs | null>(null);
+  const [activeMode, setActiveMode] = useState(() => getActiveDataMode());
+
+  useEffect(() => {
+    setActiveMode(getActiveDataMode());
+    return subscribeDataMode(() => setActiveMode(getActiveDataMode()));
+  }, []);
 
   const loadHeaderTelemetry = useCallback(async () => {
     const [ccResult, opsResult] = await Promise.allSettled([
@@ -143,7 +125,7 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     void loadHeaderTelemetry();
-  }, [loadHeaderTelemetry, refreshToken]);
+  }, [loadHeaderTelemetry, refreshToken, activeMode]);
 
   const healthColor =
     opsStatus?.health === "healthy"
@@ -293,7 +275,7 @@ export function AppShell({ children }: AppShellProps) {
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", healthColor)} />
               </span>
               <span className="hidden xs:inline sm:inline">
-                {DATA_MODE === "api" ? "LIVE API" : "STATIC"}
+                {activeMode === "api" ? "LIVE API" : "STATIC"}
               </span>
               <Activity className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             </button>

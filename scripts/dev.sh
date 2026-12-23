@@ -74,7 +74,7 @@ done
 
 echo "[dev.sh] Starting Next.js web app on :$WEB_PORT (NEXT_PUBLIC_DATA_MODE=$DATA_MODE)..."
 NEXT_PUBLIC_DATA_MODE="$DATA_MODE" \
-NEXT_PUBLIC_API_URL="http://127.0.0.1:$API_PORT" \
+INTERNAL_API_ORIGIN="http://127.0.0.1:$API_PORT" \
 NEXT_PUBLIC_STATIC_DATA_BASE_URL="/data" \
 pnpm --dir "$ROOT_DIR/web" exec next dev --port "$WEB_PORT" &
 WEB_PID=$!

@@ -33,8 +33,10 @@ import {
 } from "@/design-system";
 import {
   STATIC_DATA_BASE_URL,
+  getActiveDataMode,
   getOpsStatus,
-  isApiMode,
+  setRuntimeDataMode,
+  subscribeDataMode,
   triggerOpsRefresh,
 } from "./api";
 import { emitTelemetryRefresh } from "./telemetryBus";
@@ -161,7 +163,34 @@ export function OpsDrawer({
     });
   };
 
-  const apiEnabled = isApiMode();
+  const [activeMode, setActiveMode] = useState(() => getActiveDataMode());
+
+  useEffect(() => {
+    setActiveMode(getActiveDataMode());
+    return subscribeDataMode(() => setActiveMode(getActiveDataMode()));
+  }, []);
+
+  const handleToggleDataMode = async () => {
+    const nextMode = activeMode === "api" ? "static" : "api";
+    setRuntimeDataMode(nextMode);
+    setActiveMode(nextMode);
+    setFeedback({
+      kind: "success",
+      text:
+        nextMode === "static"
+          ? `Switched to STATIC mode (${STATIC_DATA_BASE_URL} + Browser Web Worker).`
+          : "Switched to LIVE API mode (/api/v1 proxy).",
+    });
+    emitTelemetryRefresh();
+    try {
+      const next = await getOpsStatus();
+      onStatusUpdated(next);
+    } catch {
+      // Allow UI to continue smoothly if switching modes.
+    }
+  };
+
+  const apiEnabled = activeMode === "api";
   const actionsUrl = status?.github_actions_url || BRAND.defaultGithubActionsUrl;
   const passRatePct = status ? status.total_fact_audit_pass_rate : 100;
 
@@ -229,17 +258,27 @@ export function OpsDrawer({
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
                   <div className="telemetry-kicker">DATA FEED MODE</div>
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <Badge
-                      variant={apiEnabled ? "info" : "positive"}
-                      size="sm"
-                      data-testid="ops-data-mode-badge"
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleDataMode()}
+                      data-testid="ops-data-mode-toggle"
+                      title="Click to switch between LIVE API and STATIC snapshot mode"
+                      className="telemetry-focus rounded-full transition-opacity hover:opacity-85"
                     >
-                      {apiEnabled ? "LIVE API" : "STATIC FEED ($0/mo)"}
-                    </Badge>
+                      <Badge
+                        variant={apiEnabled ? "info" : "positive"}
+                        size="sm"
+                        data-testid="ops-data-mode-badge"
+                      >
+                        {apiEnabled ? "Mode: LIVE API" : "Mode: STATIC ($0/mo)"}
+                      </Badge>
+                    </button>
                   </div>
                   <div className="mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
-                    {apiEnabled ? status?.db_path || "FastAPI Gateway" : STATIC_DATA_BASE_URL}
+                    {apiEnabled
+                      ? "Tap badge to switch → STATIC"
+                      : `Tap badge to switch → LIVE API (${STATIC_DATA_BASE_URL})`}
                   </div>
                 </div>
 

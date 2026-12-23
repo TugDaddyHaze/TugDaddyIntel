@@ -25,18 +25,74 @@ export const STATIC_DATA_BASE_URL: string = (
   process.env.NEXT_PUBLIC_STATIC_DATA_BASE_URL || "/data"
 ).replace(/\/$/, "");
 
-export const API_BASE_URL: string = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
-  "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+function resolveApiBaseUrl(): string {
+  const configured = (
+    process.env.NEXT_PUBLIC_API_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/$/, "");
+  if (!configured) return "";
+  // Use same-origin relative /api/v1/... via Next.js rewrites instead of browser-side localhost:8000
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(configured)) {
+    return "";
+  }
+  return configured;
+}
+
+export const API_BASE_URL: string = resolveApiBaseUrl();
+
+const MODE_STORAGE_KEY = "tdb:data-mode";
+const modeListeners = new Set<() => void>();
+let runtimeDataMode: DataMode | null = null;
+
+function readStoredDataMode(): DataMode | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(MODE_STORAGE_KEY);
+    if (raw === "api" || raw === "static") return raw;
+  } catch {
+    // Ignore storage access errors in private browsing.
+  }
+  return null;
+}
+
+export function getActiveDataMode(): DataMode {
+  if (runtimeDataMode !== null) return runtimeDataMode;
+  const stored = readStoredDataMode();
+  if (stored !== null) {
+    runtimeDataMode = stored;
+    return stored;
+  }
+  return DATA_MODE;
+}
+
+export function setRuntimeDataMode(nextMode: DataMode): void {
+  runtimeDataMode = nextMode;
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(MODE_STORAGE_KEY, nextMode);
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  modeListeners.forEach((fn) => fn());
+}
+
+export function subscribeDataMode(listener: () => void): () => void {
+  modeListeners.add(listener);
+  return () => {
+    modeListeners.delete(listener);
+  };
+}
 
 export function isApiMode(): boolean {
-  return DATA_MODE === "api";
+  return getActiveDataMode() === "api";
 }
 
 export function isStaticMode(): boolean {
-  return DATA_MODE === "static";
+  return getActiveDataMode() === "static";
 }
 
 export class ApiError extends Error {
@@ -85,7 +141,7 @@ interface StaticCorrelationsIndex {
 export async function getCommandCenter(
   sport: SportFilter = "all"
 ): Promise<CommandCenterResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     return fetchJson<CommandCenterResponse>(
       `${API_BASE_URL}/api/v1/command-center?sport=${encodeURIComponent(sport)}`
     );
@@ -100,7 +156,7 @@ export async function getSwipeDeck(
   category?: SwipeCardCategory | null,
   limit = 30
 ): Promise<SwipeDeckResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     const params = new URLSearchParams({ sport, limit: String(limit) });
     if (category) params.set("category", category);
     return fetchJson<SwipeDeckResponse>(
@@ -129,7 +185,7 @@ export async function getArticles(
   sport: SportFilter = "all",
   limit = 20
 ): Promise<ArticleListResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     const params = new URLSearchParams({ sport, limit: String(limit) });
     return fetchJson<ArticleListResponse>(
       `${API_BASE_URL}/api/v1/articles?${params.toString()}`
@@ -153,7 +209,7 @@ export async function getArticles(
 
 export async function getArticleBySlug(slug: string): Promise<ScrollytellingArticle> {
   const safeSlug = encodeURIComponent(slug.trim());
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     return fetchJson<ScrollytellingArticle>(
       `${API_BASE_URL}/api/v1/articles/${safeSlug}`
     );
@@ -166,7 +222,7 @@ export async function getArticleBySlug(slug: string): Promise<ScrollytellingArti
 export async function getCurrentPortfolio(
   sport: SportFilter = "all"
 ): Promise<PortfolioCurrentResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     return fetchJson<PortfolioCurrentResponse>(
       `${API_BASE_URL}/api/v1/portfolio/current?sport=${encodeURIComponent(sport)}`
     );
@@ -179,7 +235,7 @@ export async function getCurrentPortfolio(
 export async function getPortfolioPerformance(
   sport: SportFilter = "all"
 ): Promise<PortfolioPerformanceResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     return fetchJson<PortfolioPerformanceResponse>(
       `${API_BASE_URL}/api/v1/portfolio/performance?sport=${encodeURIComponent(sport)}`
     );
@@ -213,7 +269,7 @@ export async function getCorrelations(
   sport: SportFilter = "all",
   gameId?: string | null
 ): Promise<CorrelationsResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     const params = new URLSearchParams({ sport });
     if (gameId) params.set("game_id", gameId);
     return fetchJson<CorrelationsResponse>(
@@ -278,7 +334,7 @@ export async function simulateParlay(
   corrMatrix?: number[][] | null,
   homeTeamAbbr?: string | null
 ): Promise<MonteCarloResult> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     const body: MonteCarloRequest = {
       ...req,
       custom_correlation_matrix: req.custom_correlation_matrix ?? corrMatrix ?? null,
@@ -294,7 +350,7 @@ export async function simulateParlay(
 }
 
 export async function getOpsStatus(): Promise<OpsStatusResponse> {
-  if (DATA_MODE === "api") {
+  if (isApiMode()) {
     return fetchJson<OpsStatusResponse>(`${API_BASE_URL}/api/v1/ops/status`);
   }
   return fetchJson<OpsStatusResponse>(`${STATIC_DATA_BASE_URL}/ops/status.json`);
@@ -304,7 +360,7 @@ export async function triggerOpsRefresh(
   req: OpsTriggerRequest = { sport: "all", mode: "auto" },
   opsKey?: string
 ): Promise<OpsTriggerResponse> {
-  if (DATA_MODE !== "api") {
+  if (!isApiMode()) {
     throw new ApiError(
       "Manual pipeline refresh is disabled in $0/mo static feed mode; refreshes run automatically via GitHub Actions.",
       405,

@@ -44,10 +44,10 @@ import {
   MonteCarloDistribution,
 } from "@/components/charts";
 import {
-  DATA_MODE,
+  getActiveDataMode,
   getCorrelations,
-  isApiMode,
   simulateParlay,
+  subscribeDataMode,
 } from "@/features/shared/api";
 import { clearHandoff, decodeHandoff } from "@/features/shared/quantHandoff";
 import { useTelemetryRefreshToken } from "@/features/shared/telemetryBus";
@@ -482,9 +482,17 @@ export function QuantLabView() {
     return () => clearTimeout(timer);
   }, [runSimulation, slipLegs.length]);
 
-  const engineLabel = isApiMode()
-    ? "FastAPI Quant Engine"
-    : "Browser Web Worker · 25k Copula";
+  const [activeMode, setActiveMode] = useState(() => getActiveDataMode());
+
+  useEffect(() => {
+    setActiveMode(getActiveDataMode());
+    return subscribeDataMode(() => setActiveMode(getActiveDataMode()));
+  }, []);
+
+  const engineLabel =
+    activeMode === "api"
+      ? "FastAPI Quant Engine"
+      : "Browser Web Worker · 25k Copula";
 
   const unselectedEntities = useMemo(() => {
     if (!corrData) return [];
@@ -526,11 +534,11 @@ export function QuantLabView() {
               {meta.shortLabel} QUANT LAB
             </Badge>
             <Badge
-              variant={DATA_MODE === "api" ? "info" : "positive"}
+              variant={activeMode === "api" ? "info" : "positive"}
               size="sm"
               data-testid="quant-engine-badge"
               icon={
-                DATA_MODE === "api" ? (
+                activeMode === "api" ? (
                   <Server className="h-3 w-3" />
                 ) : (
                   <Cpu className="h-3 w-3" />

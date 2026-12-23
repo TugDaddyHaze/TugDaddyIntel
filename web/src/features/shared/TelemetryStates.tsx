@@ -1,9 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw, Terminal } from "lucide-react";
 import { Button, TelemetryPanel, cn } from "@/design-system";
-import { DATA_MODE } from "./api";
+import {
+  getActiveDataMode,
+  setRuntimeDataMode,
+  subscribeDataMode,
+} from "./api";
+import { emitTelemetryRefresh } from "./telemetryBus";
 
 export interface TelemetrySkeletonProps {
   lines?: number;
@@ -51,6 +56,20 @@ export function TelemetryErrorState({
   onRetry,
   className,
 }: TelemetryErrorStateProps) {
+  const [activeMode, setActiveMode] = useState(() => getActiveDataMode());
+
+  useEffect(() => {
+    setActiveMode(getActiveDataMode());
+    return subscribeDataMode(() => setActiveMode(getActiveDataMode()));
+  }, []);
+
+  const handleToggleMode = () => {
+    const nextMode = activeMode === "api" ? "static" : "api";
+    setRuntimeDataMode(nextMode);
+    emitTelemetryRefresh();
+    onRetry?.();
+  };
+
   return (
     <TelemetryPanel
       variant="obsidian"
@@ -73,10 +92,23 @@ export function TelemetryErrorState({
             Retry Feed
           </Button>
         )}
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+        <button
+          type="button"
+          onClick={handleToggleMode}
+          data-testid="error-data-mode-toggle"
+          title={
+            activeMode === "api"
+              ? "Switch to Static Snapshot mode (/data)"
+              : "Switch back to Live API mode (/api/v1)"
+          }
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+        >
           <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-          Mode: {DATA_MODE === "api" ? "LIVE API" : "STATIC SNAPSHOT"}
-        </span>
+          Mode: {activeMode === "api" ? "LIVE API" : "STATIC"}
+          <span className="text-[var(--text-muted)]">
+            · Switch to {activeMode === "api" ? "STATIC" : "LIVE API"}
+          </span>
+        </button>
       </div>
     </TelemetryPanel>
   );
