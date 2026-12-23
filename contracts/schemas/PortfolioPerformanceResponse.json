@@ -292,7 +292,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Payload for `GET /api/v1/portfolio/performance`.",
+  "description": "Payload for `GET /api/v1/portfolio/performance` & `portfolio/performance.json`.",
   "properties": {
     "by_league": {
       "items": {

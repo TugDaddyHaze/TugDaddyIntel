@@ -88,6 +88,18 @@
           "title": "Market Type",
           "type": "string"
         },
+        "opp_american_odds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opp American Odds"
+        },
         "projected_mean": {
           "title": "Projected Mean",
           "type": "number"
@@ -95,6 +107,13 @@
         "projected_std": {
           "exclusiveMinimum": 0.0,
           "title": "Projected Std",
+          "type": "number"
+        },
+        "shrinkage_tau_pct": {
+          "default": 22.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Tau Pct",
           "type": "number"
         },
         "side": {
@@ -117,6 +136,13 @@
         "team_abbr": {
           "title": "Team Abbr",
           "type": "string"
+        },
+        "weibull_hazard_pct": {
+          "default": 3.2,
+          "maximum": 50.0,
+          "minimum": 0.0,
+          "title": "Weibull Hazard Pct",
+          "type": "number"
         }
       },
       "required": [
@@ -395,7 +421,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Payload for `GET /api/v1/swipe-deck`.",
+  "description": "Payload for `GET /api/v1/swipe-deck` & `swipe-deck.json`.",
   "properties": {
     "cards": {
       "items": {

@@ -32,9 +32,65 @@
       "title": "DistributionBin",
       "type": "object"
     },
+    "ScriptScenarioSnapshot": {
+      "additionalProperties": false,
+      "description": "4-State Macro Game-Script Regime evaluation (Baseline/Blowouts/Neutral/Shootout).",
+      "properties": {
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "fair_american_odds": {
+          "title": "Fair American Odds",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "prior_weight_pct": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Prior Weight Pct",
+          "type": "number"
+        },
+        "projected_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Projected Prob",
+          "type": "number"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "regime": {
+          "enum": [
+            "baseline",
+            "away_blowout",
+            "neutral",
+            "home_blowout",
+            "shootout"
+          ],
+          "title": "Regime",
+          "type": "string"
+        }
+      },
+      "required": [
+        "regime",
+        "label",
+        "prior_weight_pct",
+        "projected_prob",
+        "ev_pct",
+        "fair_american_odds",
+        "rationale"
+      ],
+      "title": "ScriptScenarioSnapshot",
+      "type": "object"
+    },
     "SimulatedLegBreakdown": {
       "additionalProperties": false,
-      "description": "Per-leg marginal hit probability and simulated quantiles.",
+      "description": "Per-leg marginal hit probability (raw, survival, shrunk) and simulated quantiles.",
       "properties": {
         "american_odds": {
           "title": "American Odds",
@@ -56,6 +112,18 @@
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Marginal Hit Prob",
+          "type": "number"
+        },
+        "marginal_hit_prob_raw": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Marginal Hit Prob Raw",
+          "type": "number"
+        },
+        "power_novig_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Power Novig Prob",
           "type": "number"
         },
         "side": {
@@ -90,7 +158,9 @@
         "side",
         "line",
         "american_odds",
+        "marginal_hit_prob_raw",
         "marginal_hit_prob",
+        "power_novig_prob",
         "simulated_mean",
         "simulated_p10",
         "simulated_p90"
@@ -211,6 +281,11 @@
       "title": "Parlay Decimal Odds",
       "type": "number"
     },
+    "power_devig_used": {
+      "default": true,
+      "title": "Power Devig Used",
+      "type": "boolean"
+    },
     "recommended_stake_dollars": {
       "minimum": 0.0,
       "title": "Recommended Stake Dollars",
@@ -226,6 +301,13 @@
       "minimum": 0.0,
       "title": "Recommended Units",
       "type": "number"
+    },
+    "regime_scenarios": {
+      "items": {
+        "$ref": "#/$defs/ScriptScenarioSnapshot"
+      },
+      "title": "Regime Scenarios",
+      "type": "array"
     },
     "runtime_ms": {
       "minimum": 0.0,

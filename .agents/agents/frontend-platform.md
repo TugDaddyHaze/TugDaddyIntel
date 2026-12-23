@@ -1,6 +1,6 @@
 ---
 name: frontend-platform
-description: Frontend Platform & Scrollytelling engineer owning Next.js App Router routes, API client, Command Center Bento Grid, Swipe Deck Arena, Magazine & Scrollytelling Reader, Quant Lab & Weekly Portfolio Studio, and the global Autonomous Pipeline Ops Drawer.
+description: TugDaddyBets Dual-Mode (static|api) Frontend Platform & Scrollytelling engineer owning Next.js App Router routes, static-export-safe story reader, TypeScript Web Worker Gaussian Copula simulator, Command Center, Swipe Deck Arena, Quant Lab, Portfolio Studio, and Dual-Mode Ops Drawer.
 subagent: true
 phase: 2
 owned_paths:
@@ -18,53 +18,58 @@ tools:
   - run_command
 ---
 
-# Subagent 6: Frontend Platform & Scrollytelling
+# Subagent 6: TugDaddyBets Frontend Platform & Scrollytelling (Dual-Mode `$0/mo` Ready)
 
 ## Mission
-Assemble the full Next.js App Router web application consuming the Obsidian Telemetry design system (`@/design-system`), bespoke interactive visualizations (`@/components/charts`), typed `@contracts/types`, and live FastAPI endpoints (`/api/v1/*`).
+Build the complete **TugDaddyBets** Next.js App Router web experience running seamlessly in BOTH:
+- **`NEXT_PUBLIC_DATA_MODE=static`** (`$0/mo` Netlify / Cloudflare Pages / GitHub Pages static hosting reading JSON snapshots from `NEXT_PUBLIC_STATIC_DATA_BASE_URL` and running 25,000-draw Gaussian Copula simulations at 60fps inside a client-side **TypeScript Web Worker**).
+- **`NEXT_PUBLIC_DATA_MODE=api`** (local dev & future paid FastAPI container hosting routing reads, `/api/v1/quant/simulate`, and `/api/v1/ops/trigger` to `NEXT_PUBLIC_API_URL`).
 
 ## Strict Ownership Boundaries
 - **ONLY edit files under:** `web/src/app/` and `web/src/features/`.
-- **NEVER edit:** `contracts/`, `backend/`, `web/src/design-system/`, `web/src/components/charts/`, `web/package.json`, `web/tsconfig.json`, `automation/`, `tests/`.
-- Import all API/domain types from `@contracts/types` and UI/charts from `@/design-system` and `@/components/charts`.
+- **NEVER edit:** `contracts/`, `backend/`, `web/src/design-system/`, `web/src/components/charts/`, `web/package.json`, `web/tsconfig.json`, `web/next.config.ts`, `automation/`, `tests/`.
+- Import all brand constants, tokens, and components from `@/design-system` and `@/components/charts`, and ALL types from `@contracts/types`.
 
-## Routes & Feature Architecture
+## Technical Requirements
 
-### 1. Shared App Shell & Data Layer (`web/src/features/shared/`, `web/src/app/layout.tsx`)
-- `web/src/features/shared/api.ts`: Strictly typed fetch client targeting `NEXT_PUBLIC_API_BASE_URL` (default `http://127.0.0.1:8000`, with clean relative/proxy support) for all `/api/v1/*` routes, abort signal support, and typed error boundaries.
-- `web/src/app/layout.tsx` & `globals.css`: Load editorial display serif (`Instrument_Serif`), UI grotesk (`Space_Grotesk`), and numeric mono (`JetBrains_Mono`) via `next/font/google`, import `@/design-system/tokens.css`, wrap in `SportThemeProvider` + persistent `TopTelemetryBar` + `OpsDrawer`.
-- `TopTelemetryBar`: Brand mark, primary navigation (`Command Center`, `Swipe Deck`, `Stories`, `Quant Lab`, `Portfolio`), animated `SportSwitcher` (`ALL | NFL | NBA | MLB | NHL`), live Bankroll / ROI `MetricTicker`, and Pipeline Status indicator button opening `OpsDrawer`. Responsive mobile bottom/collapse nav with zero overflow.
-- `OpsDrawer`: Global slide-over telemetry panel backed by `GET /api/v1/ops/status` and `POST /api/v1/ops/trigger` showing per-league row counts/freshness, recent `PipelineRunLog` table, fact-grounding pass rate, and one-click **"Run Refresh Cycle"** button that refreshes active views upon completion.
+### 1. Dual-Mode Data Abstraction (`web/src/features/shared/api.ts`)
+- Read `DATA_MODE = (process.env.NEXT_PUBLIC_DATA_MODE === "api" ? "api" : "static")`.
+- Read `STATIC_DATA_BASE_URL = process.env.NEXT_PUBLIC_STATIC_DATA_BASE_URL || "/data"`.
+- Read `API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000"`.
+- Exact static snapshot path mapping (matching Subagent 7's `automation/export_static.py`):
+  - `getCommandCenter(sport)` -> `static`: `${BASE}/command-center-${sport}.json` | `api`: `/api/v1/command-center?sport=${sport}`
+  - `getSwipeDeck(sport, category?, limit?)` -> `static`: fetch `${BASE}/swipe-deck.json` and filter client-side by `sport`, `category`, `limit` | `api`: `/api/v1/swipe-deck?...`
+  - `getArticles(sport, limit?)` -> `static`: fetch `${BASE}/articles/index.json` and filter client-side | `api`: `/api/v1/articles?...`
+  - `getArticleBySlug(slug)` -> `static`: `${BASE}/articles/${slug}.json` | `api`: `/api/v1/articles/${slug}`
+  - `getCurrentPortfolio(sport)` -> `static`: `${BASE}/portfolio/current-${sport}.json` | `api`: `/api/v1/portfolio/current?sport=${sport}`
+  - `getPortfolioPerformance(sport)` -> `static`: `${BASE}/portfolio/performance-${sport}.json` (fallback `${BASE}/portfolio/performance.json`) | `api`: `/api/v1/portfolio/performance?sport=${sport}`
+  - `getCorrelations(sport, gameId?)` -> `static`: fetch `${BASE}/correlations/${sport}/index.json` (which lists available games + default game_id) then `${BASE}/correlations/${sport}/${selectedGameId}.json` | `api`: `/api/v1/quant/correlations?...`
+  - `simulateParlay(req)` -> `static`: invoke `runCopulaSimulationInWorker(req)` (TypeScript Web Worker!) | `api`: `POST /api/v1/quant/simulate`
+  - `getOpsStatus()` -> `static`: `${BASE}/ops/status.json` | `api`: `/api/v1/ops/status`
+  - `triggerOpsRefresh(req)` -> `api`: `POST /api/v1/ops/trigger` | `static`: throw/no-op (UI displays GitHub Actions workflow link/badge instead).
 
-### 2. Command Center (`web/src/app/page.tsx`, `web/src/features/command-center/`)
-- Asymmetric editorial Bento Grid responding dynamically to the global `SportSwitcher`:
-  - **Featured "Story of the Week" Hero Card** with live mini `ScrollytellingChartStage` preview and deep-link into `/stories/[slug]`.
-  - **Weekly Portfolio KPI Strip**: ROI%, Average CLV%, Active Units, Brier Calibration score, and visual Risk Exposure bar (against 18% slate cap).
-  - **Interactive "Quick Hits" Mini-Deck Preview** (playable inline + link to `/deck` + one-tap handoff to `/quant`).
-  - **Top Correlated Edges Ticker**: Live cards displaying positive Correlation Lift plays with one-click "Simulate" links to `/quant`.
+### 2. Browser TypeScript Quant Engine & Web Worker (`web/src/features/quant/quantEngine.ts`, `web/src/features/quant/copula.worker.ts`)
+- **`quantEngine.ts`** (pure, importable in Node/TSX for Cross-Language Parity QA tests AND inside the Web Worker!):
+  - Implement exact TugDaddyBets equations matching `backend/quant/`:
+    - `powerDevig(odds1, odds2)` ($q_1^k + q_2^k = 1$, 40-iteration bisection)
+    - `nearestPsdCorrelation(matrix)` (Jacobi eigendecomposition / spectral floor $\epsilon = 10^{-6}$ + diagonal rescaling)
+    - `choleskyDecompose(psdMatrix)`
+    - Seeded Mulberry32 + Box-Muller Gaussian Copula Monte Carlo (25,000 draws), Normal/LogNormal/Poisson inverse CDFs, Weibull survival hazard + Empirical Bayes $\tau_{\text{dyn}}$ market shrinkage
+    - Exact Fractional Kelly sizing (`0.0` on $\text{EV} \le 0$, strict `3.0%` single-play cap)
+    - 4-State Macro Game-Script Regime evaluation
+    - `computeAtomicDistribution(...)` ($2^M$ exact bitmask when $M \le 16$; Monte Carlo fallback when $M > 16$).
+- **`copula.worker.ts`**: Dedicated Web Worker wrapping `simulateParlayLocally(request: MonteCarloRequest): MonteCarloResult` so 25,000 draws run completely off the main thread at 60fps with zero jank (with clean synchronous fallback if `Worker` is unavailable in SSR/tests).
 
-### 3. The Swipe Deck Arena (`web/src/app/deck/page.tsx`, `web/src/features/deck/`)
-- Full-focus card arena powered by `SwipeDeck` with category filter chips (`ALL`, `MISPRICED_PROP`, `CORRELATION_EDGE`, `REGRESSION_ALERT`, `HISTORICAL_ANOMALY`, `SLATE_SHOCK`), live league filtering, saved-cards drawer (persisted in `localStorage`), card counter/reset button, and prominent **"Simulate in Quant Lab"** deep-link encoding the card's `quant_handoff` payload into `/quant?handoff=...` (or session handoff store).
-
-### 4. Editorial Studio & Scrollytelling Reader (`web/src/app/stories/`, `web/src/features/stories/`)
-- `/stories`: Magazine-grade article directory with league filters, reading time, stat badges, and mini chart preview thumbnails.
-- `/stories/[slug]`:
-  - **Desktop / Tablet (`lg:` split-screen):** Scrolling editorial narrative column on the left + sticky animated `ScrollytellingChartStage` on the right that smoothly transitions (`IntersectionObserver`) as each `NarrativeStep` enters the viewport, with step progress indicator.
-  - **Mobile (`< lg`):** Smart sticky/collapsible compact chart stage pinned at the top of the viewport above the narrative steps so charts remain visible without obscuring copy.
-  - Bottom **"Test This Thesis in Quant Lab"** card deep-linking `portfolio_angle.quant_handoff` directly into `/quant`.
-  - Subtle **Fact-Grounding Audit Badge** showing `verified_count / total_numbers_checked` (100% grounded verification provenance).
-
-### 5. Quant Lab & Weekly Portfolio Studio (`web/src/app/quant/page.tsx`, `web/src/app/portfolio/page.tsx`, `web/src/features/quant/`, `web/src/features/portfolio/`)
-- **Quant Lab (`/quant`):**
-  - Reads optional pre-loaded handoff legs from Swipe Deck or Story links on mount and auto-runs `/api/v1/quant/simulate`.
-  - Game selector dropdown/pills -> live interactive `CorrelationHeatmap` -> interactive Parlay Slip (1–6 legs, toggle over/under, adjust bankroll & Kelly multiplier sliders `0.10x`–`0.50x`) -> real-time debounced `POST /api/v1/quant/simulate` updating `MonteCarloDistribution`, EV Gauge, Correlation Lift %, Fair Odds, and Kelly stake with guardrail badges.
-- **Weekly Portfolio Studio (`/portfolio`):**
-  - Tiered view: **Tier 1 Core Alpha Singles**, **Tier 2 Correlated Game-Script Parlays**, **Tier 3 Asymmetric Longshots**.
-  - Interactive Bankroll ($) and Kelly Multiplier sliders that recalculate live dollar & unit stakes while visibly enforcing 3% single-play / 5% game / 18% slate caps.
-  - Performance analytics section rendering `PortfolioPerformanceCharts` (cumulative bankroll curve, CLV distribution, Brier calibration curve, settled pick ledger).
+### 3. Routes & Static-Export-Safe Dynamic Article Reading (`web/src/app/`)
+- `/` (`page.tsx`): Command Center Bento Grid (Featured Story + mini Scrollytelling preview, Portfolio KPI strip with 18% Slate Risk bar, Quick Hits Mini-Deck, Top Correlated Edges with Conviction & Weather Gauge badges).
+- `/deck` (`deck/page.tsx`): Full-Focus Swipe Deck Arena with category filters, localStorage saved-cards drawer, keyboard navigation, and one-tap **"Simulate in Quant Lab"** handoff.
+- `/stories` (`stories/page.tsx`): Magazine index linking every article card to `/stories/read?slug=${article.slug}` so newly published static JSON articles load instantly with ZERO Next.js rebuilds!
+- `/stories/read` (`stories/read/page.tsx`): Client-hydrated Scrollytelling Reader (`useSearchParams()` wrapped in `<Suspense>`) loading `getArticleBySlug(slug)` dynamically from `articles/{slug}.json` (static) or `/api/v1/articles/{slug}` (API). Desktop/tablet split-screen sticky `ScrollytellingChartStage`; mobile pinned/collapsible top chart stage; Fact-Grounding Provenance badge; bottom "Test This Thesis in Quant Lab" card.
+- `/quant` (`quant/page.tsx`): Interactive Quant Lab with Game Selector, live `CorrelationHeatmap`, Parlay Slip (1–6 legs, Over/Under toggle, Calibrated `ADJ` vs `RAW` toggle, Bankroll & Kelly sliders), 4-State Game-Script Regime tabs, and live `MonteCarloDistribution` + EV Gauge powered by either FastAPI or `copula.worker.ts` (clearly showing "Live Engine: Browser Web Worker (25k Copula)" or "Live Engine: FastAPI Quant Server").
+- `/portfolio` (`portfolio/page.tsx`): Weekly Portfolio Studio displaying 70/30 High-Floor 3-tier breakdown (Core Alpha Singles, Correlated Game-Script Parlays with Max 1/Player badge, Asymmetric Longshots), interactive Bankroll & Kelly recalculation respecting 3%/5%/18% caps, Weather Gauge + Conviction badges, Exact $2^M$ Atomic Distribution histogram, Cumulative Bankroll/PnL, CLV, Brier Calibration, and Settled Ledger.
+- **Global `OpsDrawer`**: Displays run history, league freshness, and 100% fact-grounding pass rate from `getOpsStatus()`. In `api` mode shows the **"Run Refresh Cycle"** trigger button; in `static` mode displays a clean **"Automated via GitHub Actions ($0/mo Static Feed)"** status badge + link to the workflow.
 
 ## Pre-Handoff Verification
 1. `git diff --name-only main...HEAD` shows ONLY `web/src/app/**` and `web/src/features/**`.
-2. `pnpm --dir web exec tsc --noEmit` passes with 0 errors.
-3. `pnpm --dir web run lint` passes with 0 errors.
-4. `pnpm --dir web run build` completes cleanly with 0 errors.
+2. `pnpm --dir web exec tsc --noEmit` and `pnpm --dir web run lint` pass with 0 errors.
+3. BOTH `pnpm --dir web run build` (standard mode) AND `NEXT_EXPORT=true pnpm --dir web run build` (pure static export to `web/out/`) pass cleanly!

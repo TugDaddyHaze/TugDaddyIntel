@@ -393,7 +393,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Payload for `GET /api/v1/articles`.",
+  "description": "Payload for `GET /api/v1/articles` & `articles/index.json`.",
   "properties": {
     "articles": {
       "items": {

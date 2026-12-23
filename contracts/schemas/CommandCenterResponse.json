@@ -405,6 +405,96 @@
       "title": "FactAuditResult",
       "type": "object"
     },
+    "GameWeatherTelemetry": {
+      "additionalProperties": false,
+      "description": "TugDaddyBets 0-100 Weather Script Risk Gauge & volume-shift telemetry.",
+      "properties": {
+        "alters_game_script": {
+          "default": false,
+          "title": "Alters Game Script",
+          "type": "boolean"
+        },
+        "condition": {
+          "default": "Indoor Fast Track",
+          "title": "Condition",
+          "type": "string"
+        },
+        "gust_mph": {
+          "default": 0.0,
+          "title": "Gust Mph",
+          "type": "number"
+        },
+        "pass_volume_delta_pct": {
+          "default": 0.0,
+          "title": "Pass Volume Delta Pct",
+          "type": "number"
+        },
+        "precip_pct": {
+          "default": 0.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Precip Pct",
+          "type": "number"
+        },
+        "risk_score": {
+          "default": 6,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Risk Score",
+          "type": "integer"
+        },
+        "roof_type": {
+          "default": "outdoor",
+          "enum": [
+            "dome",
+            "retractable_closed",
+            "outdoor"
+          ],
+          "title": "Roof Type",
+          "type": "string"
+        },
+        "rush_volume_delta_pct": {
+          "default": 0.0,
+          "title": "Rush Volume Delta Pct",
+          "type": "number"
+        },
+        "script_callout": {
+          "default": "",
+          "title": "Script Callout",
+          "type": "string"
+        },
+        "severity": {
+          "default": "ideal",
+          "enum": [
+            "ideal",
+            "low",
+            "moderate",
+            "high",
+            "severe",
+            "dome"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "short_target_boost_pct": {
+          "default": 0.0,
+          "title": "Short Target Boost Pct",
+          "type": "number"
+        },
+        "temp_f": {
+          "default": 70.0,
+          "title": "Temp F",
+          "type": "number"
+        },
+        "wind_mph": {
+          "default": 0.0,
+          "title": "Wind Mph",
+          "type": "number"
+        }
+      },
+      "title": "GameWeatherTelemetry",
+      "type": "object"
+    },
     "KeyStatBadge": {
       "additionalProperties": false,
       "description": "Compact metric highlight badge displayed in article headers.",
@@ -435,6 +525,133 @@
         "value"
       ],
       "title": "KeyStatBadge",
+      "type": "object"
+    },
+    "MultiBookEdgeSummary": {
+      "additionalProperties": false,
+      "description": "Power De-Vigged multi-book comparison across FanDuel, DraftKings, Hard Rock, BetMGM.",
+      "properties": {
+        "best_book": {
+          "enum": [
+            "fanduel",
+            "draftkings",
+            "hardrock",
+            "betmgm"
+          ],
+          "title": "Best Book",
+          "type": "string"
+        },
+        "best_ev_pct": {
+          "title": "Best Ev Pct",
+          "type": "number"
+        },
+        "best_line": {
+          "title": "Best Line",
+          "type": "number"
+        },
+        "best_odds_american": {
+          "title": "Best Odds American",
+          "type": "integer"
+        },
+        "consensus_novig_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Consensus Novig Prob",
+          "type": "number"
+        },
+        "has_middle_window": {
+          "default": false,
+          "title": "Has Middle Window",
+          "type": "boolean"
+        },
+        "middle_gap_units": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Middle Gap Units",
+          "type": "number"
+        },
+        "middle_summary": {
+          "default": "Tight consensus line across books",
+          "title": "Middle Summary",
+          "type": "string"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/$defs/MultiBookQuote"
+          },
+          "title": "Quotes",
+          "type": "array"
+        },
+        "synthetic_hold_pct": {
+          "maximum": 30.0,
+          "minimum": 0.0,
+          "title": "Synthetic Hold Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "quotes",
+        "best_book",
+        "best_line",
+        "best_odds_american",
+        "best_ev_pct",
+        "consensus_novig_prob",
+        "synthetic_hold_pct"
+      ],
+      "title": "MultiBookEdgeSummary",
+      "type": "object"
+    },
+    "MultiBookQuote": {
+      "additionalProperties": false,
+      "description": "Single sportsbook quote for multi-book price shopping & middle detection.",
+      "properties": {
+        "book": {
+          "enum": [
+            "fanduel",
+            "draftkings",
+            "hardrock",
+            "betmgm"
+          ],
+          "title": "Book",
+          "type": "string"
+        },
+        "book_label": {
+          "title": "Book Label",
+          "type": "string"
+        },
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "implied_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Implied Prob",
+          "type": "number"
+        },
+        "is_best_price": {
+          "default": false,
+          "title": "Is Best Price",
+          "type": "boolean"
+        },
+        "line": {
+          "title": "Line",
+          "type": "number"
+        },
+        "odds_american": {
+          "title": "Odds American",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "book",
+        "book_label",
+        "line",
+        "odds_american",
+        "implied_prob",
+        "ev_pct"
+      ],
+      "title": "MultiBookQuote",
       "type": "object"
     },
     "NormalizedGame": {
@@ -588,6 +805,17 @@
           },
           "title": "Weather",
           "type": "object"
+        },
+        "weather_telemetry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GameWeatherTelemetry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "week_or_slate": {
           "title": "Week Or Slate",
@@ -804,7 +1032,7 @@
     },
     "PortfolioEntry": {
       "additionalProperties": false,
-      "description": "A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier.",
+      "description": "A single actionable bet (straight play or correlated parlay) with TugDaddyBets badges.",
       "properties": {
         "bet_type": {
           "enum": [
@@ -832,6 +1060,24 @@
           "default": null,
           "title": "Clv Pct"
         },
+        "conviction_score": {
+          "default": 75.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Conviction Score",
+          "type": "number"
+        },
+        "conviction_tier": {
+          "default": "HIGH_CONVICTION",
+          "enum": [
+            "ELITE_ALPHA",
+            "HIGH_CONVICTION",
+            "VALUE_EDGE",
+            "LONGSHOT_SPRINKLE"
+          ],
+          "title": "Conviction Tier",
+          "type": "string"
+        },
         "correlated_prob": {
           "maximum": 1.0,
           "minimum": 0.0,
@@ -854,8 +1100,18 @@
           "title": "Ev Pct",
           "type": "number"
         },
+        "ev_raw_pct": {
+          "default": 0.0,
+          "title": "Ev Raw Pct",
+          "type": "number"
+        },
         "game_id": {
           "title": "Game Id",
+          "type": "string"
+        },
+        "guardrail_badge": {
+          "default": "70/30 HIGH-FLOOR \u00b7 MAX 1 PARLAY/PLAYER",
+          "title": "Guardrail Badge",
           "type": "string"
         },
         "guardrail_caps_applied": {
@@ -929,6 +1185,13 @@
           "title": "Recommended Units",
           "type": "number"
         },
+        "script_scenarios": {
+          "items": {
+            "$ref": "#/$defs/ScriptScenarioSnapshot"
+          },
+          "title": "Script Scenarios",
+          "type": "array"
+        },
         "settlement_status": {
           "default": "pending",
           "enum": [
@@ -953,6 +1216,13 @@
         "title": {
           "title": "Title",
           "type": "string"
+        },
+        "weather_risk_score": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Weather Risk Score",
+          "type": "integer"
         }
       },
       "required": [
@@ -1099,9 +1369,58 @@
           "title": "Model Prob",
           "type": "number"
         },
+        "model_prob_raw": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Model Prob Raw",
+          "type": "number"
+        },
+        "model_prob_surv": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Model Prob Surv",
+          "type": "number"
+        },
+        "multi_book": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MultiBookEdgeSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "odds_american": {
           "title": "Odds American",
           "type": "integer"
+        },
+        "power_devig_prob": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Power Devig Prob",
+          "type": "number"
+        },
+        "roster_status": {
+          "default": "ACTIVE_VERIFIED",
+          "enum": [
+            "ACTIVE_VERIFIED",
+            "QUESTIONABLE",
+            "OUT"
+          ],
+          "title": "Roster Status",
+          "type": "string"
+        },
+        "shrinkage_tau_pct": {
+          "default": 22.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Tau Pct",
+          "type": "number"
         },
         "side": {
           "enum": [
@@ -1124,6 +1443,27 @@
         "team_abbr": {
           "title": "Team Abbr",
           "type": "string"
+        },
+        "vig_hold_pct": {
+          "default": 4.5,
+          "maximum": 30.0,
+          "minimum": 0.0,
+          "title": "Vig Hold Pct",
+          "type": "number"
+        },
+        "weather_risk_score": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Weather Risk Score",
+          "type": "integer"
+        },
+        "weibull_hazard_pct": {
+          "default": 3.2,
+          "maximum": 50.0,
+          "minimum": 0.0,
+          "title": "Weibull Hazard Pct",
+          "type": "number"
         }
       },
       "required": [
@@ -1186,6 +1526,18 @@
           "title": "Market Type",
           "type": "string"
         },
+        "opp_american_odds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Opp American Odds"
+        },
         "projected_mean": {
           "title": "Projected Mean",
           "type": "number"
@@ -1193,6 +1545,13 @@
         "projected_std": {
           "exclusiveMinimum": 0.0,
           "title": "Projected Std",
+          "type": "number"
+        },
+        "shrinkage_tau_pct": {
+          "default": 22.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Tau Pct",
           "type": "number"
         },
         "side": {
@@ -1215,6 +1574,13 @@
         "team_abbr": {
           "title": "Team Abbr",
           "type": "string"
+        },
+        "weibull_hazard_pct": {
+          "default": 3.2,
+          "maximum": 50.0,
+          "minimum": 0.0,
+          "title": "Weibull Hazard Pct",
+          "type": "number"
         }
       },
       "required": [
@@ -1282,6 +1648,62 @@
         "rationale"
       ],
       "title": "QuantHandoffPayload",
+      "type": "object"
+    },
+    "ScriptScenarioSnapshot": {
+      "additionalProperties": false,
+      "description": "4-State Macro Game-Script Regime evaluation (Baseline/Blowouts/Neutral/Shootout).",
+      "properties": {
+        "ev_pct": {
+          "title": "Ev Pct",
+          "type": "number"
+        },
+        "fair_american_odds": {
+          "title": "Fair American Odds",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "prior_weight_pct": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Prior Weight Pct",
+          "type": "number"
+        },
+        "projected_prob": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Projected Prob",
+          "type": "number"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "regime": {
+          "enum": [
+            "baseline",
+            "away_blowout",
+            "neutral",
+            "home_blowout",
+            "shootout"
+          ],
+          "title": "Regime",
+          "type": "string"
+        }
+      },
+      "required": [
+        "regime",
+        "label",
+        "prior_weight_pct",
+        "projected_prob",
+        "ev_pct",
+        "fair_american_odds",
+        "rationale"
+      ],
+      "title": "ScriptScenarioSnapshot",
       "type": "object"
     },
     "SparklinePoint": {
@@ -1493,7 +1915,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Payload for `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl`.",
+  "description": "Payload for `GET /api/v1/command-center?sport=...` & `command-center-{sport}.json`.",
   "properties": {
     "featured_story": {
       "anyOf": [

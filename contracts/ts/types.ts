@@ -15,6 +15,13 @@ export type MarketType = "moneyline" | "spread" | "total" | "player_prop";
 export type BetSide = "over" | "under" | "home" | "away";
 export type DistributionType = "normal" | "lognormal" | "poisson";
 export type PortfolioTier = "core_single" | "correlated_parlay" | "asymmetric_longshot";
+export type ModelMode = "adj" | "raw";
+export type ConvictionTier = "ELITE_ALPHA" | "HIGH_CONVICTION" | "VALUE_EDGE" | "LONGSHOT_SPRINKLE";
+export type WeatherSeverity = "ideal" | "low" | "moderate" | "high" | "severe" | "dome";
+export type GameScriptRegime = "baseline" | "away_blowout" | "neutral" | "home_blowout" | "shootout";
+export type RosterStatus = "ACTIVE_VERIFIED" | "QUESTIONABLE" | "OUT";
+export type SportsbookId = "fanduel" | "draftkings" | "hardrock" | "betmgm";
+export type DataMode = "static" | "api";
 export type AnomalyType = "Z_SCORE_OUTLIER" | "REGRESSION_DIVERGENCE" | "MATCHUP_CHASM" | "STREAK_OR_SPLIT_SHOCK";
 export type ChartType = "scatter_quadrant" | "rolling_trend" | "distribution_ridge" | "correlation_heatmap" | "split_bar";
 export type SwipeCardCategory = "MISPRICED_PROP" | "CORRELATION_EDGE" | "REGRESSION_ALERT" | "HISTORICAL_ANOMALY" | "SLATE_SHOCK";
@@ -55,7 +62,7 @@ export interface AnomalyBrief {
   detected_at_utc: string;
 }
 
-/** Payload for `GET /api/v1/articles`. */
+/** Payload for `GET /api/v1/articles` & `articles/index.json`. */
 export interface ArticleListResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   total: number;
@@ -78,6 +85,30 @@ export interface ArticleSummary {
   preview_chart: ChartStateDirective;
   fact_audit_pass_rate: number;
   published_at_utc: string;
+}
+
+/** Single net-unit outcome bin from Exact 2^M Atomic Convolution (or Copula fallback). */
+export interface AtomicDistributionBucket {
+  label: string;
+  lo_units: number;
+  hi_units: number;
+  zone: "miss" | "even" | "hit" | "jackpot";
+  prob_pct: number;
+}
+
+/** Cross-ticket portfolio payoff distribution (M<=16 exact bitmask; M>16 copula fallback). */
+export interface AtomicPortfolioDistribution {
+  unique_prop_count: number;
+  num_states: number;
+  evaluation_mode: "exact_bitmask" | "copula_monte_carlo";
+  shared_legs_count: number;
+  total_staked_units: number;
+  expected_net_units: number;
+  median_net_units: number;
+  max_net_units: number;
+  prob_profit_pct: number;
+  prob_strong_pct: number;
+  buckets: AtomicDistributionBucket[];
 }
 
 /** Optional axis viewport bounds for animated chart zooming across narrative steps. */
@@ -131,7 +162,7 @@ export interface ChartStateDirective {
   reference_line_y: number | null;
 }
 
-/** Payload for `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl`. */
+/** Payload for `GET /api/v1/command-center?sport=...` & `command-center-{sport}.json`. */
 export interface CommandCenterResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   generated_at_utc: string;
@@ -154,9 +185,12 @@ export interface CorrelationEntity {
   stat_label: string;
   default_line: number;
   default_odds_american: number;
+  opp_odds_american: number;
   projected_mean: number;
   projected_std: number;
   distribution_type: "normal" | "lognormal" | "poisson";
+  weibull_hazard_pct: number;
+  shrinkage_tau_pct: number;
 }
 
 /** PSD-projected shrunk empirical correlation matrix with confidence intervals. */
@@ -190,7 +224,7 @@ export interface CorrelationPair {
   narrative_tag: string;
 }
 
-/** Payload for `GET /api/v1/quant/correlations?sport=...&game_id=...`. */
+/** Payload for `GET /api/v1/quant/correlations` & `correlations/{sport}/{game_id}.json`. */
 export interface CorrelationsResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   selected_game: NormalizedGame;
@@ -235,6 +269,23 @@ export interface GameExposure {
   cap_pct: number;
 }
 
+/** TugDaddyBets 0-100 Weather Script Risk Gauge & volume-shift telemetry. */
+export interface GameWeatherTelemetry {
+  roof_type: "dome" | "retractable_closed" | "outdoor";
+  temp_f: number;
+  wind_mph: number;
+  gust_mph: number;
+  precip_pct: number;
+  condition: string;
+  severity: "ideal" | "low" | "moderate" | "high" | "severe" | "dome";
+  risk_score: number;
+  alters_game_script: boolean;
+  script_callout: string;
+  pass_volume_delta_pct: number;
+  rush_volume_delta_pct: number;
+  short_target_boost_pct: number;
+}
+
 /** Compact metric highlight badge displayed in article headers. */
 export interface KeyStatBadge {
   label: string;
@@ -276,7 +327,7 @@ export interface MLBSportMetrics {
   pitcher_strikeouts: number;
 }
 
-/** Request payload for `POST /api/v1/quant/simulate`. */
+/** Request payload for `POST /api/v1/quant/simulate` and TS Web Worker parity. */
 export interface MonteCarloRequest {
   league_id: "nfl" | "nba" | "mlb" | "nhl";
   game_id: string;
@@ -284,6 +335,9 @@ export interface MonteCarloRequest {
   num_simulations?: number;
   bankroll?: number;
   kelly_fraction?: number;
+  model_mode?: "adj" | "raw";
+  apply_weibull_survival?: boolean;
+  apply_market_shrinkage?: boolean;
   parlay_american_odds?: number | null;
   custom_correlation_matrix?: number[][] | null;
   seed?: number | null;
@@ -300,6 +354,7 @@ export interface MonteCarloResult {
   correlation_lift_abs: number;
   book_implied_prob: number;
   novig_implied_prob: number;
+  power_devig_used: boolean;
   parlay_american_odds: number;
   parlay_decimal_odds: number;
   fair_american_odds: number;
@@ -311,9 +366,35 @@ export interface MonteCarloResult {
   guardrail_caps_applied: string[];
   distribution_bins: DistributionBin[];
   leg_breakdown: SimulatedLegBreakdown[];
+  regime_scenarios: ScriptScenarioSnapshot[];
   correlation_matrix_used: number[][];
   min_eigenvalue: number;
   runtime_ms: number;
+}
+
+/** Power De-Vigged multi-book comparison across FanDuel, DraftKings, Hard Rock, BetMGM. */
+export interface MultiBookEdgeSummary {
+  quotes: MultiBookQuote[];
+  best_book: "fanduel" | "draftkings" | "hardrock" | "betmgm";
+  best_line: number;
+  best_odds_american: number;
+  best_ev_pct: number;
+  consensus_novig_prob: number;
+  synthetic_hold_pct: number;
+  has_middle_window: boolean;
+  middle_gap_units: number;
+  middle_summary: string;
+}
+
+/** Single sportsbook quote for multi-book price shopping & middle detection. */
+export interface MultiBookQuote {
+  book: "fanduel" | "draftkings" | "hardrock" | "betmgm";
+  book_label: string;
+  line: number;
+  odds_american: number;
+  implied_prob: number;
+  ev_pct: number;
+  is_best_price: boolean;
 }
 
 /** Typed NBA advanced & box metric keys stored in `player_game_stats.sport_metrics`. */
@@ -408,11 +489,12 @@ export interface NormalizedGame {
   home_score: number | null;
   away_score: number | null;
   weather: Record<string, string | number | boolean | null>;
+  weather_telemetry: GameWeatherTelemetry | null;
   context: Record<string, string | number | boolean | null>;
   source: string;
 }
 
-/** Normalized sportsbook market line with open/current/closing prices and no-vig probability. */
+/** Normalized sportsbook market line with Power De-Vigged no-vig probability. */
 export interface OddsSnapshot {
   snapshot_id: string;
   game_id: string;
@@ -437,10 +519,12 @@ export interface OddsSnapshot {
   is_synthetic: boolean;
 }
 
-/** Payload for `GET /api/v1/ops/status`. */
+/** Payload for `GET /api/v1/ops/status` & `ops/status.json`. */
 export interface OpsStatusResponse {
   health: "healthy" | "degraded" | "initializing";
+  data_mode: "static" | "api";
   db_path: string;
+  github_actions_url: string | null;
   total_fact_audit_pass_rate: number;
   leagues: LeagueFreshness[];
   recent_runs: PipelineRunLog[];
@@ -458,7 +542,7 @@ export interface OpsTriggerResponse {
   run: PipelineRunLog;
 }
 
-/** Single leg input to the Gaussian Copula Monte Carlo simulator. */
+/** Single leg input to the Gaussian Copula Monte Carlo simulator (Python & TS Worker). */
 export interface ParlayLegInput {
   entity_id: string;
   entity_name: string;
@@ -468,9 +552,12 @@ export interface ParlayLegInput {
   side?: "over" | "under";
   line: number;
   american_odds: number;
+  opp_american_odds?: number | null;
   projected_mean: number;
   projected_std: number;
   distribution_type?: "normal" | "lognormal" | "poisson";
+  weibull_hazard_pct?: number;
+  shrinkage_tau_pct?: number;
 }
 
 /** ROI, CLV, and Win Rate breakdown by league or portfolio tier. */
@@ -548,14 +635,14 @@ export interface PortfolioAngle {
   quant_handoff: QuantHandoffPayload;
 }
 
-/** Payload for `GET /api/v1/portfolio/current`. */
+/** Payload for `GET /api/v1/portfolio/current` & `portfolio/current-{sport}.json`. */
 export interface PortfolioCurrentResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   kpis: PortfolioKPIs;
   portfolios: WeeklyPortfolio[];
 }
 
-/** A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier. */
+/** A single actionable bet (straight play or correlated parlay) with TugDaddyBets badges. */
 export interface PortfolioEntry {
   entry_id: string;
   tier: "core_single" | "correlated_parlay" | "asymmetric_longshot";
@@ -570,11 +657,17 @@ export interface PortfolioEntry {
   correlated_prob: number;
   book_implied_prob: number;
   correlation_lift_pct: number;
+  ev_raw_pct: number;
   ev_pct: number;
   kelly_raw_pct: number;
   recommended_stake_pct: number;
   recommended_units: number;
+  conviction_score: number;
+  conviction_tier: "ELITE_ALPHA" | "HIGH_CONVICTION" | "VALUE_EDGE" | "LONGSHOT_SPRINKLE";
+  guardrail_badge: string;
+  weather_risk_score: number;
   guardrail_caps_applied: string[];
+  script_scenarios: ScriptScenarioSnapshot[];
   rationale: string;
   settlement_status: "pending" | "won" | "lost" | "push" | "void";
   clv_pct: number | null;
@@ -610,11 +703,20 @@ export interface PortfolioLegSummary {
   side: "over" | "under" | "home" | "away";
   line: number;
   odds_american: number;
+  model_prob_raw: number;
+  model_prob_surv: number;
   model_prob: number;
   book_implied_prob: number;
+  power_devig_prob: number;
+  weibull_hazard_pct: number;
+  shrinkage_tau_pct: number;
+  vig_hold_pct: number;
+  roster_status: "ACTIVE_VERIFIED" | "QUESTIONABLE" | "OUT";
+  weather_risk_score: number;
+  multi_book: MultiBookEdgeSummary | null;
 }
 
-/** Payload for `GET /api/v1/portfolio/performance`. */
+/** Payload for `GET /api/v1/portfolio/performance` & `portfolio/performance.json`. */
 export interface PortfolioPerformanceResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   kpis: PortfolioKPIs;
@@ -636,9 +738,12 @@ export interface QuantHandoffLeg {
   side: "over" | "under";
   line: number;
   american_odds: number;
+  opp_american_odds: number | null;
   projected_mean: number;
   projected_std: number;
   distribution_type: "normal" | "lognormal" | "poisson";
+  weibull_hazard_pct: number;
+  shrinkage_tau_pct: number;
 }
 
 /** One-tap simulation handoff payload linking Swipe Cards / Articles to Quant Lab. */
@@ -648,6 +753,17 @@ export interface QuantHandoffPayload {
   matchup_label: string;
   legs: QuantHandoffLeg[];
   suggested_kelly_fraction: number;
+  rationale: string;
+}
+
+/** 4-State Macro Game-Script Regime evaluation (Baseline/Blowouts/Neutral/Shootout). */
+export interface ScriptScenarioSnapshot {
+  regime: "baseline" | "away_blowout" | "neutral" | "home_blowout" | "shootout";
+  label: string;
+  prior_weight_pct: number;
+  projected_prob: number;
+  ev_pct: number;
+  fair_american_odds: number;
   rationale: string;
 }
 
@@ -689,7 +805,7 @@ export interface SettledPickRecord {
   settled_at_utc: string;
 }
 
-/** Per-leg marginal hit probability and simulated quantiles. */
+/** Per-leg marginal hit probability (raw, survival, shrunk) and simulated quantiles. */
 export interface SimulatedLegBreakdown {
   entity_id: string;
   entity_name: string;
@@ -697,7 +813,9 @@ export interface SimulatedLegBreakdown {
   side: "over" | "under";
   line: number;
   american_odds: number;
+  marginal_hit_prob_raw: number;
   marginal_hit_prob: number;
+  power_novig_prob: number;
   simulated_mean: number;
   simulated_p10: number;
   simulated_p90: number;
@@ -739,7 +857,7 @@ export interface SwipeCard {
   created_at_utc: string;
 }
 
-/** Payload for `GET /api/v1/swipe-deck`. */
+/** Payload for `GET /api/v1/swipe-deck` & `swipe-deck.json`. */
 export interface SwipeDeckResponse {
   sport: "all" | "nfl" | "nba" | "mlb" | "nhl";
   category: "MISPRICED_PROP" | "CORRELATION_EDGE" | "REGRESSION_ALERT" | "HISTORICAL_ANOMALY" | "SLATE_SHOCK" | null;
@@ -756,7 +874,7 @@ export interface VerifiedNumericFact {
   formatted: string;
 }
 
-/** Autonomous 3-tier weekly slate portfolio with hard Kelly exposure guardrails. */
+/** Autonomous 70/30 High-Floor 3-tier weekly portfolio with hard Kelly & Atomic Convolution. */
 export interface WeeklyPortfolio {
   portfolio_id: string;
   league_id: "nfl" | "nba" | "mlb" | "nhl";
@@ -765,6 +883,8 @@ export interface WeeklyPortfolio {
   generated_at_utc: string;
   bankroll_reference: number;
   kelly_fraction: number;
+  allocation_profile: string;
+  max_parlay_appearances_per_player: number;
   total_allocated_pct: number;
   max_single_play_cap_pct: number;
   max_game_exposure_cap_pct: number;
@@ -775,5 +895,6 @@ export interface WeeklyPortfolio {
   correlated_parlays: PortfolioEntry[];
   asymmetric_longshots: PortfolioEntry[];
   exposure_by_game: GameExposure[];
+  atomic_distribution: AtomicPortfolioDistribution | null;
   status: "active" | "settled" | "archived";
 }

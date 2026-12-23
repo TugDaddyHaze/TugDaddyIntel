@@ -263,11 +263,32 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Payload for `GET /api/v1/ops/status`.",
+  "description": "Payload for `GET /api/v1/ops/status` & `ops/status.json`.",
   "properties": {
+    "data_mode": {
+      "default": "api",
+      "enum": [
+        "static",
+        "api"
+      ],
+      "title": "Data Mode",
+      "type": "string"
+    },
     "db_path": {
       "title": "Db Path",
       "type": "string"
+    },
+    "github_actions_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Github Actions Url"
     },
     "health": {
       "enum": [

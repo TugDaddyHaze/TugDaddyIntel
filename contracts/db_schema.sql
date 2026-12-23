@@ -1,14 +1,14 @@
 -- ============================================================================
--- LOCKED CONTRACT: DuckDB Unified Multi-Sport Analytical Warehouse DDL
+-- LOCKED CONTRACT: TugDaddyBets Multi-Sport Analytical Warehouse DDL (v2.0)
 -- Owner: Lead Architect (READ-ONLY for Subagents 1-7 after Phase 0 Lock)
 -- Target Engine: DuckDB >= 1.1
--- Storage Path: data/sports_intel.duckdb (Parquet snapshots: data/parquet/{league}/)
+-- Storage Path: ${DATA_DIR}/sports_intel.duckdb (Parquet: ${DATA_DIR}/parquet/{league}/)
 --
--- Note on referential integrity:
--- Logical foreign keys are documented inline via `-- FK -> table(col)`.
--- DuckDB enforces FK updates restrictively during idempotent `INSERT OR REPLACE`
--- batch reloads, so pipeline integrity is enforced via transactional upserts
--- and verified by Adversarial QA (`tests/test_pipeline_e2e.py`).
+-- Integrates canonical TugDaddyBets NFL Quant Spec (Power De-Vig, Weibull
+-- Survival Hazard, Empirical Bayes tau_dyn shrinkage, 0-100 Weather Script
+-- Gauge, 4-State Game-Script Regimes, 70/30 High-Floor Portfolio + 2^M Atomic
+-- Convolution) generalized cleanly to NBA, MLB, and NHL, with all 6 v1.9.0
+-- defects remediated.
 -- ============================================================================
 
 -- 1. Core Reference: Leagues
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS leagues (
 -- 2. Core Reference: Teams
 CREATE TABLE IF NOT EXISTS teams (
     team_id VARCHAR PRIMARY KEY,
-    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')), -- FK -> leagues(league_id)
+    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     abbreviation VARCHAR NOT NULL,
     city VARCHAR NOT NULL,
     name VARCHAR NOT NULL,
@@ -46,14 +46,14 @@ CREATE TABLE IF NOT EXISTS teams (
 -- 3. Core Reference: Players
 CREATE TABLE IF NOT EXISTS players (
     player_id VARCHAR PRIMARY KEY,
-    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')), -- FK -> leagues(league_id)
-    team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
+    team_id VARCHAR NOT NULL,
     full_name VARCHAR NOT NULL,
     first_name VARCHAR NOT NULL,
     last_name VARCHAR NOT NULL,
     position VARCHAR NOT NULL,
     jersey_number VARCHAR,
-    status VARCHAR NOT NULL DEFAULT 'active',
+    status VARCHAR NOT NULL DEFAULT 'ACTIVE_VERIFIED' CHECK (status IN ('ACTIVE_VERIFIED', 'QUESTIONABLE', 'OUT')),
     handedness VARCHAR,
     height_in INTEGER,
     weight_lb INTEGER,
@@ -65,15 +65,15 @@ CREATE TABLE IF NOT EXISTS players (
 -- 4. Schedule & Game Context: Games
 CREATE TABLE IF NOT EXISTS games (
     game_id VARCHAR PRIMARY KEY,
-    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')), -- FK -> leagues(league_id)
+    league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     season INTEGER NOT NULL,
     season_type VARCHAR NOT NULL DEFAULT 'REG' CHECK (season_type IN ('PRE', 'REG', 'POST')),
     week_or_slate VARCHAR NOT NULL,
     start_time_utc TIMESTAMPTZ NOT NULL,
     status VARCHAR NOT NULL CHECK (status IN ('scheduled', 'in_progress', 'final', 'postponed')),
     venue VARCHAR NOT NULL,
-    home_team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
-    away_team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    home_team_id VARCHAR NOT NULL,
+    away_team_id VARCHAR NOT NULL,
     home_team_abbr VARCHAR NOT NULL,
     away_team_abbr VARCHAR NOT NULL,
     home_team_name VARCHAR NOT NULL,
@@ -81,32 +81,21 @@ CREATE TABLE IF NOT EXISTS games (
     home_score INTEGER,
     away_score INTEGER,
     weather_json JSON NOT NULL DEFAULT '{}',
+    weather_telemetry_json JSON,
     context_json JSON NOT NULL DEFAULT '{}',
     source VARCHAR NOT NULL DEFAULT 'replay',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 5. Player-Level Game Stats (Universal Core + Sport-Specific Advanced Metrics JSON)
--- Expected sport_metrics JSON keys per league (see contracts/models.py):
---   NFL: epa_per_play, cpoe, air_yards, target_share, wopr, snap_pct, pass_rush_win_rate,
---        opp_blitz_rate, opp_man_coverage_rate, passing_yards, passing_tds, passing_attempts,
---        rushing_yards, rushing_attempts, receiving_yards, receptions, targets, red_zone_touches
---   NBA: usage_pct, ts_pct, pace, off_rating, def_rating, potential_assists, rebound_chances,
---        rest_days, is_b2b, points, rebounds, assists, threes_made, steals, blocks, turnovers,
---        fg_attempts, ft_attempts
---   MLB: exit_velocity, barrel_pct, xba, xwoba, stuff_plus, whiff_pct, pitch_mix, park_factor,
---        handedness_split, hits, total_bases, home_runs, rbis, strikeouts, walks,
---        innings_pitched, earned_runs, pitcher_strikeouts
---   NHL: xg, xgf_pct, corsi_pct, fenwick_pct, high_danger_chances, goalie_gsax, toi_minutes,
---        pp_toi_share, goals, assists, shots_on_goal, saves, goals_against, hits, blocked_shots
 CREATE TABLE IF NOT EXISTS player_game_stats (
     stat_id VARCHAR PRIMARY KEY,
-    game_id VARCHAR NOT NULL, -- FK -> games(game_id)
-    player_id VARCHAR NOT NULL, -- FK -> players(player_id)
+    game_id VARCHAR NOT NULL,
+    player_id VARCHAR NOT NULL,
     player_name VARCHAR NOT NULL,
-    team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    team_id VARCHAR NOT NULL,
     team_abbr VARCHAR NOT NULL,
-    opponent_team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    opponent_team_id VARCHAR NOT NULL,
     opponent_abbr VARCHAR NOT NULL,
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     season INTEGER NOT NULL,
@@ -128,10 +117,10 @@ CREATE TABLE IF NOT EXISTS player_game_stats (
 -- 6. Team-Level Game Stats
 CREATE TABLE IF NOT EXISTS team_game_stats (
     team_stat_id VARCHAR PRIMARY KEY,
-    game_id VARCHAR NOT NULL, -- FK -> games(game_id)
-    team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    game_id VARCHAR NOT NULL,
+    team_id VARCHAR NOT NULL,
     team_abbr VARCHAR NOT NULL,
-    opponent_team_id VARCHAR NOT NULL, -- FK -> teams(team_id)
+    opponent_team_id VARCHAR NOT NULL,
     opponent_abbr VARCHAR NOT NULL,
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     season INTEGER NOT NULL,
@@ -149,10 +138,10 @@ CREATE TABLE IF NOT EXISTS team_game_stats (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 7. Sportsbook Odds Snapshots (Moneyline, Spread, Total, Player Props + Open/Current/Closing)
+-- 7. Sportsbook Odds Snapshots (Power De-Vigged No-Vig Prob + Multi-Book Quotes)
 CREATE TABLE IF NOT EXISTS odds_snapshots (
     snapshot_id VARCHAR PRIMARY KEY,
-    game_id VARCHAR NOT NULL, -- FK -> games(game_id)
+    game_id VARCHAR NOT NULL,
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     market_type VARCHAR NOT NULL CHECK (market_type IN ('moneyline', 'spread', 'total', 'player_prop')),
     entity_type VARCHAR NOT NULL CHECK (entity_type IN ('team', 'player', 'game')),
@@ -207,7 +196,7 @@ CREATE TABLE IF NOT EXISTS anomalies (
     status VARCHAR NOT NULL DEFAULT 'active'
 );
 
--- 9. Weekly Portfolios (Parent Slate Portfolio Header)
+-- 9. Weekly Portfolios (70/30 High-Floor Anti-Fragile + Hard 3%/5%/18% Caps + Atomic Convolution)
 CREATE TABLE IF NOT EXISTS portfolios (
     portfolio_id VARCHAR PRIMARY KEY,
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
@@ -216,6 +205,8 @@ CREATE TABLE IF NOT EXISTS portfolios (
     generated_at_utc TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     bankroll_reference DOUBLE NOT NULL DEFAULT 10000.0,
     kelly_fraction DOUBLE NOT NULL DEFAULT 0.25,
+    allocation_profile VARCHAR NOT NULL DEFAULT '70/30 High-Floor Anti-Fragile',
+    max_parlay_appearances_per_player INTEGER NOT NULL DEFAULT 1,
     total_allocated_pct DOUBLE NOT NULL CHECK (total_allocated_pct >= 0.0 AND total_allocated_pct <= 18.0001),
     max_single_play_cap_pct DOUBLE NOT NULL DEFAULT 3.0,
     max_game_exposure_cap_pct DOUBLE NOT NULL DEFAULT 5.0,
@@ -223,18 +214,19 @@ CREATE TABLE IF NOT EXISTS portfolios (
     expected_portfolio_ev_pct DOUBLE NOT NULL,
     active_units DOUBLE NOT NULL DEFAULT 0.0,
     exposure_by_game_json JSON NOT NULL DEFAULT '[]',
+    atomic_distribution_json JSON,
     status VARCHAR NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'settled', 'archived'))
 );
 
--- 10. Portfolio Legs & Entries (Singles, Correlated Parlays, Asymmetric Longshots + Grading)
+-- 10. Portfolio Legs & Entries (Weibull Survival, Power De-Vig, Conviction Badges, CLV Grading)
 CREATE TABLE IF NOT EXISTS portfolio_legs (
     leg_id VARCHAR PRIMARY KEY,
-    portfolio_id VARCHAR NOT NULL, -- FK -> portfolios(portfolio_id)
-    entry_id VARCHAR NOT NULL,     -- Groups legs belonging to the same parlay or single bet
+    portfolio_id VARCHAR NOT NULL,
+    entry_id VARCHAR NOT NULL,
     tier VARCHAR NOT NULL CHECK (tier IN ('core_single', 'correlated_parlay', 'asymmetric_longshot')),
     bet_type VARCHAR NOT NULL CHECK (bet_type IN ('single', 'parlay')),
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
-    game_id VARCHAR NOT NULL, -- FK -> games(game_id)
+    game_id VARCHAR NOT NULL,
     matchup_label VARCHAR NOT NULL,
     entity_id VARCHAR NOT NULL,
     entity_name VARCHAR NOT NULL,
@@ -247,15 +239,28 @@ CREATE TABLE IF NOT EXISTS portfolio_legs (
     odds_american INTEGER NOT NULL,
     entry_american_odds INTEGER NOT NULL,
     book_implied_prob DOUBLE NOT NULL CHECK (book_implied_prob >= 0.0 AND book_implied_prob <= 1.0),
+    model_prob_raw DOUBLE NOT NULL DEFAULT 0.5 CHECK (model_prob_raw >= 0.0 AND model_prob_raw <= 1.0),
+    model_prob_surv DOUBLE NOT NULL DEFAULT 0.5 CHECK (model_prob_surv >= 0.0 AND model_prob_surv <= 1.0),
     model_prob DOUBLE NOT NULL CHECK (model_prob >= 0.0 AND model_prob <= 1.0),
+    weibull_hazard_pct DOUBLE NOT NULL DEFAULT 3.0,
+    shrinkage_tau_pct DOUBLE NOT NULL DEFAULT 22.0,
+    vig_hold_pct DOUBLE NOT NULL DEFAULT 4.5,
+    roster_status VARCHAR NOT NULL DEFAULT 'ACTIVE_VERIFIED',
+    weather_risk_score INTEGER NOT NULL DEFAULT 10,
+    conviction_score DOUBLE NOT NULL DEFAULT 75.0,
+    conviction_tier VARCHAR NOT NULL DEFAULT 'HIGH_CONVICTION',
+    guardrail_badge VARCHAR NOT NULL DEFAULT '70/30 HIGH-FLOOR · MAX 1 PARLAY/PLAYER',
     independent_entry_prob DOUBLE NOT NULL CHECK (independent_entry_prob >= 0.0 AND independent_entry_prob <= 1.0),
     correlated_entry_prob DOUBLE NOT NULL CHECK (correlated_entry_prob >= 0.0 AND correlated_entry_prob <= 1.0),
     correlation_lift_pct DOUBLE NOT NULL DEFAULT 0.0,
+    ev_raw_pct DOUBLE NOT NULL DEFAULT 0.0,
     ev_pct DOUBLE NOT NULL,
     kelly_raw_pct DOUBLE NOT NULL DEFAULT 0.0,
     recommended_stake_pct DOUBLE NOT NULL CHECK (recommended_stake_pct >= 0.0 AND recommended_stake_pct <= 3.0001),
     recommended_units DOUBLE NOT NULL CHECK (recommended_units >= 0.0),
     guardrail_caps_json JSON NOT NULL DEFAULT '[]',
+    multi_book_json JSON,
+    script_scenarios_json JSON NOT NULL DEFAULT '[]',
     closing_odds_american INTEGER,
     clv_pct DOUBLE,
     actual_stat_value DOUBLE,
@@ -273,7 +278,7 @@ CREATE TABLE IF NOT EXISTS articles (
     league_id VARCHAR NOT NULL CHECK (league_id IN ('nfl', 'nba', 'mlb', 'nhl')),
     season INTEGER NOT NULL,
     week_or_slate VARCHAR NOT NULL,
-    anomaly_id VARCHAR NOT NULL, -- FK -> anomalies(anomaly_id)
+    anomaly_id VARCHAR NOT NULL,
     title VARCHAR NOT NULL,
     dek VARCHAR NOT NULL,
     hero_thesis VARCHAR NOT NULL,

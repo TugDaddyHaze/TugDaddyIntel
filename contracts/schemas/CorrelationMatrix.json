@@ -34,6 +34,11 @@
           "title": "Entity Name",
           "type": "string"
         },
+        "opp_odds_american": {
+          "default": -110,
+          "title": "Opp Odds American",
+          "type": "integer"
+        },
         "position": {
           "title": "Position",
           "type": "string"
@@ -47,6 +52,13 @@
           "title": "Projected Std",
           "type": "number"
         },
+        "shrinkage_tau_pct": {
+          "default": 22.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Shrinkage Tau Pct",
+          "type": "number"
+        },
         "stat_key": {
           "title": "Stat Key",
           "type": "string"
@@ -58,6 +70,13 @@
         "team_abbr": {
           "title": "Team Abbr",
           "type": "string"
+        },
+        "weibull_hazard_pct": {
+          "default": 3.2,
+          "maximum": 50.0,
+          "minimum": 0.0,
+          "title": "Weibull Hazard Pct",
+          "type": "number"
         }
       },
       "required": [

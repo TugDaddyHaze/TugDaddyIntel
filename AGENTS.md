@@ -1,36 +1,37 @@
-# AGENTS.md — Root Engineering Governance & Multi-Agent Constitution
+# AGENTS.md — TugDaddyBets v2.0 Root Engineering Governance & Multi-Agent Constitution
 
-**Project:** Autonomous Multi-Sport Intelligence, Quant Portfolio & Interactive Media Platform ("Obsidian Telemetry")  
-**Leagues Covered:** NFL, NBA, MLB, NHL  
+**Project:** **TugDaddyBets** — Autonomous Multi-Sport Intelligence, Quant Portfolio & Interactive Media Platform ("Obsidian Telemetry")  
+**Leagues Covered:** NFL (canonical TugDaddyBets Quant Engine), NBA, MLB, NHL  
+**Hosting Architecture:** Dual-Mode `$0/mo` Static-First (`NEXT_PUBLIC_DATA_MODE=static` + Browser Web Worker Copula + GitHub Actions `data` branch feed) seamlessly upgradeable to Live FastAPI (`NEXT_PUBLIC_DATA_MODE=api`)  
 **Repository Root:** `/home/antigravity/sports-intel`
 
 ---
 
 ## 1. Architecture & Four-Pillar Spine
 
-All four platform pillars run on a single normalized DuckDB analytical warehouse (`data/sports_intel.duckdb`) backed by partitioned Parquet snapshots (`data/parquet/{league}/`) and governed by locked contracts under `contracts/`:
+All four platform pillars run on a single normalized DuckDB analytical warehouse (`${DATA_DIR}/sports_intel.duckdb`) backed by partitioned Parquet snapshots (`${DATA_DIR}/parquet/{league}/`) and governed by locked contracts under `contracts/`:
 
-1. **Multi-Sport Analytics Lakehouse** (`backend/ingestion/`, `backend/db/`) — Unified ingestion across NFL (`nflreadpy`), NBA (`nba_api`), MLB (`statsapi.mlb.com` + `pybaseball`), NHL (`api-web.nhle.com/v1/`), pluggable `OddsProvider`, plus deterministic multi-season Replay/Seed mode (`--mode replay`) covering all 4 leagues out of the box with zero API keys.
-2. **Quantitative Betting Portfolio & Correlation Lab** (`backend/quant/`) — Empirical correlation estimation with Ledoit-Wolf / structured shrinkage + nearest-PSD projection, 25,000-draw vectorized Gaussian Copula parlay simulation, fractional Kelly sizing with hard exposure caps, 3-tier weekly portfolio construction, CLV/ROI/Brier grading, and the statistical Anomaly Hunter.
-3. **Autonomous Editorial & Micro-Content Studio** (`backend/editorial/`) — Pluggable `google-genai` Gemini adapter with deterministic high-craft narrative compiler fallback, producing Scrollytelling long-form articles, 20–30 Swipe Deck "Quick Hits", and enforced by a programmatic Fact-Grounding Validator hard gate.
-4. **Broadcast-Grade Interactive Web Experience** (`web/`) — Next.js App Router + React 19 + TypeScript + Tailwind CSS v4 + `motion` (`motion/react` + `LazyMotion`) + D3/Visx implementing the "Obsidian Telemetry" design system and dynamic per-league theme engine.
+1. **Multi-Sport Analytics Lakehouse** (`backend/ingestion/`, `backend/db/`) — Unified ingestion across NFL (`nflreadpy`), NBA (`nba_api`), MLB (`statsapi.mlb.com` + `pybaseball`), NHL (`api-web.nhle.com/v1/`), pluggable `OddsProvider` with Power De-Vigging, 0–100 `GameWeatherTelemetry`, plus deterministic multi-season Replay/Seed mode (`--mode replay`) covering all 4 leagues out of the box with zero API keys.
+2. **TugDaddyBets Quantitative Portfolio & Correlation Lab** (`backend/quant/`) — Canonical TugDaddyBets NFL quant specification generalized across all 4 leagues: Power De-Vigging ($q_1^k + q_2^k = 1$), 0.55/0.45 Season/L4 rolling weights, Weibull in-game injury survival hazard, Empirical Bayes $\tau_{\text{dyn}}$ market shrinkage, Ledoit-Wolf shrinkage + nearest-PSD projection, 25,000-draw Gaussian Copula parlay simulation, Exact $2^M$ Atomic Bitmask Convolution ($M \le 16$, Copula fallback for $M > 16$), 70/30 High-Floor 3-tier portfolio construction with Max 1 Parlay/Player & hard 3%/5%/18% Kelly caps, CLV/ROI/Brier grading, and all 6 v1.9.0 defects remediated.
+3. **Autonomous Editorial & Micro-Content Studio** (`backend/editorial/`) — Pluggable `google-genai` Gemini adapter with deterministic high-craft narrative compiler fallback, producing Scrollytelling long-form articles, 24–32 Swipe Deck "Quick Hits", gated by a programmatic Fact-Grounding Validator hard gate.
+4. **Broadcast-Grade Dual-Mode Web Experience** (`web/`) — Next.js App Router + React 19 + TypeScript + Tailwind CSS v4 + `motion` (`motion/react` + `LazyMotion`) + D3/Visx implementing the TugDaddyBets "Obsidian Telemetry" design system, dynamic 5-league theme engine, static-export support (`NEXT_EXPORT=true`), and a 60fps TypeScript Web Worker Gaussian Copula simulator (`copula.worker.ts`) with verified Python parity.
 
 ---
 
 ## 2. Strict Directory Ownership (Zero-Overlap Rule)
 
-No two concurrent subagents may ever write to the same directory. Every subagent MUST verify `git diff --name-only main...HEAD` before handoff to prove zero out-of-bounds edits.
+No two concurrent `/swarm` workers may ever write to the same directory. Every worker MUST verify `git diff --name-only main...HEAD` before posting `[done]` to prove zero out-of-bounds edits.
 
 | Role | Agent File | Owned Directories / Files | Phase |
 | :--- | :--- | :--- | :--- |
-| **Lead Architect (Orchestrator)** | *(Root Orchestrator)* | `AGENTS.md`, `.gitignore`, `pyproject.toml`, `contracts/**`, `.agents/agents/**`, root `web/` package/config scaffolding (`web/package.json`, `web/tsconfig.json`, `web/next.config.ts`, `web/postcss.config.mjs`, `web/eslint.config.mjs`) | Phase 0 + Merges |
+| **Lead Architect (Swarm Coordinator)** | *(Coordinator)* | `AGENTS.md`, `.gitignore`, `pyproject.toml`, `contracts/**`, `.agents/agents/**`, root `web/` config (`web/package.json`, `web/tsconfig.json`, `web/next.config.ts`, `web/postcss.config.mjs`, `web/eslint.config.mjs`) | Phase 0 + Merges |
 | **Subagent 1: Multi-Sport Data Engineer** | `.agents/agents/data-engineer.md` | `backend/ingestion/**`, `backend/db/**` | Phase 1 |
 | **Subagent 2: Quant & Anomaly Engine** | `.agents/agents/quant-engine.md` | `backend/quant/**` | Phase 1 |
 | **Subagent 3: Autonomous Editorial Studio** | `.agents/agents/editorial-studio.md` | `backend/editorial/**` | Phase 2 |
 | **Subagent 4: FastAPI Gateway** | `.agents/agents/api-gateway.md` | `backend/api/**` | Phase 2 |
 | **Subagent 5: Design System, Motion & Data Viz** | `.agents/agents/design-system.md` | `web/src/design-system/**`, `web/src/components/charts/**` | Phase 1 |
 | **Subagent 6: Frontend Platform & Scrollytelling** | `.agents/agents/frontend-platform.md` | `web/src/app/**`, `web/src/features/**` | Phase 2 |
-| **Subagent 7: Autonomous Ops & Adversarial QA** | `.agents/agents/ops-qa.md` | `automation/**`, `tests/**`, `.github/workflows/**`, `scripts/**`, `docker-compose.yml`, `Dockerfile.*` | Phase 3 |
+| **Subagent 7: Autonomous Ops & Adversarial QA** | `.agents/agents/ops-qa.md` | `automation/**`, `tests/**`, `.github/workflows/**`, `scripts/**`, `docker-compose.yml`, `Dockerfile.*`, `netlify.toml`, `web/public/_redirects` | Phase 3 |
 
 ### Contract Lock Rule
 - `contracts/` is **STRICTLY READ-ONLY** for Subagents 1–7 after Phase 0 sign-off.

@@ -1,15 +1,25 @@
-"""Canonical Pydantic v2 Data & API Contracts — Single Source of Truth.
+"""Canonical Pydantic v2 Data & API Contracts — TugDaddyBets v2.0 Single Source of Truth.
 
 LOCKED AFTER PHASE 0. Do NOT modify directly from specialist subagents.
 Run `python3 contracts/generate_contracts.py` after any Lead Architect update
 to regenerate `contracts/schemas/*.json`, `contracts/openapi.yaml`, and
 `contracts/ts/types.ts`.
 
-Unit Conventions (Strict across Python, DuckDB, and TypeScript):
-- All `*_prob` and `win_rate` fields are decimal probabilities in [0.0, 1.0].
+Integrates:
+- Canonical TugDaddyBets NFL Quantitative Specification (Power De-Vigging q1^k+q2^k=1,
+  Weibull Injury Survival Hazard, Empirical Bayes tau_dyn shrinkage, 0.55/0.45 Season/L4
+  rolling weights, 0-100 Weather Script Risk Gauge, 4-State Game-Script Regimes,
+  70/30 High-Floor Anti-Fragile Portfolio, Max 1 Parlay/Player, Exact 2^M Atomic
+  Bitmask Convolution with M<=16 overflow guard & Copula fallback) generalized cleanly
+  across NFL, NBA, MLB, and NHL.
+- Remediation of all 6 verified TugDaddyBets v1.9.0 defects.
+- Free-to-start ($0/mo) Dual-Mode (`static | api`) frontend & static JSON exporter.
+
+Unit Conventions (Strict across Python, DuckDB, and TypeScript — Remediates Defect #1):
+- All `*_prob` and `win_rate` fields are decimal probabilities strictly in [0.0, 1.0].
 - All `*_pct` fields (e.g., `ev_pct`, `correlation_lift_pct`, `recommended_stake_pct`,
-  `total_allocated_pct`, `roi_pct`, `clv_pct`) are in percentage points
-  (e.g., 3.0 == 3.0%, 18.0 == 18.0%, -4.5 == -4.5%).
+  `total_allocated_pct`, `roi_pct`, `clv_pct`, `weibull_hazard_pct`, `shrinkage_tau_pct`)
+  are in percentage points (e.g., 3.0 == 3.0%, 18.0 == 18.0%, +4.8 == +4.8% CLV).
 - All timestamps are timezone-aware UTC ISO-8601 strings.
 """
 
@@ -31,6 +41,13 @@ MarketType = Literal["moneyline", "spread", "total", "player_prop"]
 BetSide = Literal["over", "under", "home", "away"]
 DistributionType = Literal["normal", "lognormal", "poisson"]
 PortfolioTier = Literal["core_single", "correlated_parlay", "asymmetric_longshot"]
+ModelMode = Literal["adj", "raw"]
+ConvictionTier = Literal["ELITE_ALPHA", "HIGH_CONVICTION", "VALUE_EDGE", "LONGSHOT_SPRINKLE"]
+WeatherSeverity = Literal["ideal", "low", "moderate", "high", "severe", "dome"]
+GameScriptRegime = Literal["baseline", "away_blowout", "neutral", "home_blowout", "shootout"]
+RosterStatus = Literal["ACTIVE_VERIFIED", "QUESTIONABLE", "OUT"]
+SportsbookId = Literal["fanduel", "draftkings", "hardrock", "betmgm"]
+DataMode = Literal["static", "api"]
 AnomalyType = Literal[
     "Z_SCORE_OUTLIER",
     "REGRESSION_DIVERGENCE",
@@ -66,8 +83,26 @@ class ContractModel(BaseModel):
 
 
 # =============================================================================
-# 1. Ingestion & Normalized Lakehouse Contracts
+# 1. Ingestion, Weather Telemetry & Normalized Lakehouse Contracts
 # =============================================================================
+
+
+class GameWeatherTelemetry(ContractModel):
+    """TugDaddyBets 0-100 Weather Script Risk Gauge & volume-shift telemetry."""
+
+    roof_type: Literal["dome", "retractable_closed", "outdoor"] = "outdoor"
+    temp_f: float = 70.0
+    wind_mph: float = 0.0
+    gust_mph: float = 0.0
+    precip_pct: float = Field(default=0.0, ge=0.0, le=100.0)
+    condition: str = "Indoor Fast Track"
+    severity: WeatherSeverity = "ideal"
+    risk_score: int = Field(default=6, ge=0, le=100)
+    alters_game_script: bool = False
+    script_callout: str = ""
+    pass_volume_delta_pct: float = 0.0
+    rush_volume_delta_pct: float = 0.0
+    short_target_boost_pct: float = 0.0
 
 
 class NFLSportMetrics(ContractModel):
@@ -179,6 +214,7 @@ class NormalizedGame(ContractModel):
     home_score: int | None = None
     away_score: int | None = None
     weather: dict[str, str | float | int | bool | None] = Field(default_factory=dict)
+    weather_telemetry: GameWeatherTelemetry | None = None
     context: dict[str, str | float | int | bool | None] = Field(default_factory=dict)
     source: str = "replay"
 
@@ -211,7 +247,7 @@ class PlayerStatRow(ContractModel):
 
 
 class OddsSnapshot(ContractModel):
-    """Normalized sportsbook market line with open/current/closing prices and no-vig probability."""
+    """Normalized sportsbook market line with Power De-Vigged no-vig probability."""
 
     snapshot_id: str
     game_id: str
@@ -237,8 +273,73 @@ class OddsSnapshot(ContractModel):
 
 
 # =============================================================================
-# 2. Quant Engine, Copula Simulation & Portfolio Contracts
+# 2. Quant Engine, TugDaddyBets Calibration, Copula & Portfolio Contracts
 # =============================================================================
+
+
+class MultiBookQuote(ContractModel):
+    """Single sportsbook quote for multi-book price shopping & middle detection."""
+
+    book: SportsbookId
+    book_label: str
+    line: float
+    odds_american: int
+    implied_prob: float = Field(ge=0.0, le=1.0)
+    ev_pct: float
+    is_best_price: bool = False
+
+
+class MultiBookEdgeSummary(ContractModel):
+    """Power De-Vigged multi-book comparison across FanDuel, DraftKings, Hard Rock, BetMGM."""
+
+    quotes: list[MultiBookQuote]
+    best_book: SportsbookId
+    best_line: float
+    best_odds_american: int
+    best_ev_pct: float
+    consensus_novig_prob: float = Field(ge=0.0, le=1.0)
+    synthetic_hold_pct: float = Field(ge=0.0, le=30.0)
+    has_middle_window: bool = False
+    middle_gap_units: float = Field(default=0.0, ge=0.0)
+    middle_summary: str = "Tight consensus line across books"
+
+
+class ScriptScenarioSnapshot(ContractModel):
+    """4-State Macro Game-Script Regime evaluation (Baseline/Blowouts/Neutral/Shootout)."""
+
+    regime: GameScriptRegime
+    label: str
+    prior_weight_pct: float = Field(ge=0.0, le=100.0)
+    projected_prob: float = Field(ge=0.0, le=1.0)
+    ev_pct: float
+    fair_american_odds: int
+    rationale: str
+
+
+class AtomicDistributionBucket(ContractModel):
+    """Single net-unit outcome bin from Exact 2^M Atomic Convolution (or Copula fallback)."""
+
+    label: str
+    lo_units: float
+    hi_units: float
+    zone: Literal["miss", "even", "hit", "jackpot"]
+    prob_pct: float = Field(ge=0.0, le=100.0)
+
+
+class AtomicPortfolioDistribution(ContractModel):
+    """Cross-ticket portfolio payoff distribution (M<=16 exact bitmask; M>16 copula fallback)."""
+
+    unique_prop_count: int = Field(ge=0)
+    num_states: int = Field(ge=1)
+    evaluation_mode: Literal["exact_bitmask", "copula_monte_carlo"]
+    shared_legs_count: int = Field(ge=0)
+    total_staked_units: float = Field(ge=0.0)
+    expected_net_units: float
+    median_net_units: float
+    max_net_units: float
+    prob_profit_pct: float = Field(ge=0.0, le=100.0)
+    prob_strong_pct: float = Field(ge=0.0, le=100.0)
+    buckets: list[AtomicDistributionBucket]
 
 
 class QuantHandoffLeg(ContractModel):
@@ -253,9 +354,12 @@ class QuantHandoffLeg(ContractModel):
     side: Literal["over", "under"] = "over"
     line: float
     american_odds: int
+    opp_american_odds: int | None = None
     projected_mean: float
     projected_std: float = Field(gt=0.0)
     distribution_type: DistributionType = "normal"
+    weibull_hazard_pct: float = Field(default=3.2, ge=0.0, le=50.0)
+    shrinkage_tau_pct: float = Field(default=22.0, ge=0.0, le=100.0)
 
 
 class QuantHandoffPayload(ContractModel):
@@ -281,9 +385,12 @@ class CorrelationEntity(ContractModel):
     stat_label: str
     default_line: float
     default_odds_american: int
+    opp_odds_american: int = -110
     projected_mean: float
     projected_std: float = Field(gt=0.0)
     distribution_type: DistributionType = "normal"
+    weibull_hazard_pct: float = Field(default=3.2, ge=0.0, le=50.0)
+    shrinkage_tau_pct: float = Field(default=22.0, ge=0.0, le=100.0)
 
 
 class CorrelationPair(ContractModel):
@@ -320,7 +427,7 @@ class CorrelationMatrix(ContractModel):
 
 
 class ParlayLegInput(ContractModel):
-    """Single leg input to the Gaussian Copula Monte Carlo simulator."""
+    """Single leg input to the Gaussian Copula Monte Carlo simulator (Python & TS Worker)."""
 
     entity_id: str
     entity_name: str
@@ -330,13 +437,16 @@ class ParlayLegInput(ContractModel):
     side: Literal["over", "under"] = "over"
     line: float
     american_odds: int
+    opp_american_odds: int | None = None
     projected_mean: float
     projected_std: float = Field(gt=0.0)
     distribution_type: DistributionType = "normal"
+    weibull_hazard_pct: float = Field(default=3.2, ge=0.0, le=50.0)
+    shrinkage_tau_pct: float = Field(default=22.0, ge=0.0, le=100.0)
 
 
 class MonteCarloRequest(ContractModel):
-    """Request payload for `POST /api/v1/quant/simulate`."""
+    """Request payload for `POST /api/v1/quant/simulate` and TS Web Worker parity."""
 
     league_id: LeagueId
     game_id: str
@@ -344,6 +454,9 @@ class MonteCarloRequest(ContractModel):
     num_simulations: int = Field(default=25000, ge=1000, le=100000)
     bankroll: float = Field(default=10000.0, gt=0.0)
     kelly_fraction: float = Field(default=0.25, ge=0.05, le=1.0)
+    model_mode: ModelMode = "adj"
+    apply_weibull_survival: bool = True
+    apply_market_shrinkage: bool = True
     parlay_american_odds: int | None = None
     custom_correlation_matrix: list[list[float]] | None = None
     seed: int | None = None
@@ -359,7 +472,7 @@ class DistributionBin(ContractModel):
 
 
 class SimulatedLegBreakdown(ContractModel):
-    """Per-leg marginal hit probability and simulated quantiles."""
+    """Per-leg marginal hit probability (raw, survival, shrunk) and simulated quantiles."""
 
     entity_id: str
     entity_name: str
@@ -367,7 +480,9 @@ class SimulatedLegBreakdown(ContractModel):
     side: Literal["over", "under"]
     line: float
     american_odds: int
+    marginal_hit_prob_raw: float = Field(ge=0.0, le=1.0)
     marginal_hit_prob: float = Field(ge=0.0, le=1.0)
+    power_novig_prob: float = Field(ge=0.0, le=1.0)
     simulated_mean: float
     simulated_p10: float
     simulated_p90: float
@@ -385,6 +500,7 @@ class MonteCarloResult(ContractModel):
     correlation_lift_abs: float
     book_implied_prob: float = Field(ge=0.0, le=1.0)
     novig_implied_prob: float = Field(ge=0.0, le=1.0)
+    power_devig_used: bool = True
     parlay_american_odds: int
     parlay_decimal_odds: float = Field(gt=1.0)
     fair_american_odds: int
@@ -396,6 +512,7 @@ class MonteCarloResult(ContractModel):
     guardrail_caps_applied: list[str]
     distribution_bins: list[DistributionBin]
     leg_breakdown: list[SimulatedLegBreakdown]
+    regime_scenarios: list[ScriptScenarioSnapshot] = Field(default_factory=list)
     correlation_matrix_used: list[list[float]]
     min_eigenvalue: float
     runtime_ms: float = Field(ge=0.0)
@@ -416,12 +533,21 @@ class PortfolioLegSummary(ContractModel):
     side: BetSide
     line: float
     odds_american: int
+    model_prob_raw: float = Field(default=0.5, ge=0.0, le=1.0)
+    model_prob_surv: float = Field(default=0.5, ge=0.0, le=1.0)
     model_prob: float = Field(ge=0.0, le=1.0)
     book_implied_prob: float = Field(ge=0.0, le=1.0)
+    power_devig_prob: float = Field(default=0.5, ge=0.0, le=1.0)
+    weibull_hazard_pct: float = Field(default=3.2, ge=0.0, le=50.0)
+    shrinkage_tau_pct: float = Field(default=22.0, ge=0.0, le=100.0)
+    vig_hold_pct: float = Field(default=4.5, ge=0.0, le=30.0)
+    roster_status: RosterStatus = "ACTIVE_VERIFIED"
+    weather_risk_score: int = Field(default=10, ge=0, le=100)
+    multi_book: MultiBookEdgeSummary | None = None
 
 
 class PortfolioEntry(ContractModel):
-    """A single actionable bet (straight play or 2-3 leg correlated parlay) in a tier."""
+    """A single actionable bet (straight play or correlated parlay) with TugDaddyBets badges."""
 
     entry_id: str
     tier: PortfolioTier
@@ -436,11 +562,17 @@ class PortfolioEntry(ContractModel):
     correlated_prob: float = Field(ge=0.0, le=1.0)
     book_implied_prob: float = Field(ge=0.0, le=1.0)
     correlation_lift_pct: float
+    ev_raw_pct: float = 0.0
     ev_pct: float
     kelly_raw_pct: float = Field(ge=0.0)
     recommended_stake_pct: float = Field(ge=0.0, le=3.0001)
     recommended_units: float = Field(ge=0.0)
+    conviction_score: float = Field(default=75.0, ge=0.0, le=100.0)
+    conviction_tier: ConvictionTier = "HIGH_CONVICTION"
+    guardrail_badge: str = "70/30 HIGH-FLOOR · MAX 1 PARLAY/PLAYER"
+    weather_risk_score: int = Field(default=10, ge=0, le=100)
     guardrail_caps_applied: list[str]
+    script_scenarios: list[ScriptScenarioSnapshot] = Field(default_factory=list)
     rationale: str
     settlement_status: Literal["pending", "won", "lost", "push", "void"] = "pending"
     clv_pct: float | None = None
@@ -458,7 +590,7 @@ class GameExposure(ContractModel):
 
 
 class WeeklyPortfolio(ContractModel):
-    """Autonomous 3-tier weekly slate portfolio with hard Kelly exposure guardrails."""
+    """Autonomous 70/30 High-Floor 3-tier weekly portfolio with hard Kelly & Atomic Convolution."""
 
     portfolio_id: str
     league_id: LeagueId
@@ -467,6 +599,8 @@ class WeeklyPortfolio(ContractModel):
     generated_at_utc: datetime
     bankroll_reference: float = Field(gt=0.0)
     kelly_fraction: float = Field(ge=0.05, le=1.0)
+    allocation_profile: str = "70/30 High-Floor Anti-Fragile"
+    max_parlay_appearances_per_player: int = 1
     total_allocated_pct: float = Field(ge=0.0, le=18.0001)
     max_single_play_cap_pct: float = 3.0
     max_game_exposure_cap_pct: float = 5.0
@@ -477,6 +611,7 @@ class WeeklyPortfolio(ContractModel):
     correlated_parlays: list[PortfolioEntry]
     asymmetric_longshots: list[PortfolioEntry]
     exposure_by_game: list[GameExposure]
+    atomic_distribution: AtomicPortfolioDistribution | None = None
     status: Literal["active", "settled", "archived"] = "active"
 
 
@@ -721,7 +856,7 @@ class PipelineRunLog(ContractModel):
 
 
 # =============================================================================
-# 5. FastAPI Gateway Endpoint Response / Request Envelopes
+# 5. FastAPI Gateway & Static Snapshot Envelope Contracts
 # =============================================================================
 
 
@@ -760,7 +895,7 @@ class ArticleSummary(ContractModel):
 
 
 class CommandCenterResponse(ContractModel):
-    """Payload for `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl`."""
+    """Payload for `GET /api/v1/command-center?sport=...` & `command-center-{sport}.json`."""
 
     sport: SportFilter
     generated_at_utc: datetime
@@ -773,7 +908,7 @@ class CommandCenterResponse(ContractModel):
 
 
 class SwipeDeckResponse(ContractModel):
-    """Payload for `GET /api/v1/swipe-deck`."""
+    """Payload for `GET /api/v1/swipe-deck` & `swipe-deck.json`."""
 
     sport: SportFilter
     category: SwipeCardCategory | None = None
@@ -782,7 +917,7 @@ class SwipeDeckResponse(ContractModel):
 
 
 class ArticleListResponse(ContractModel):
-    """Payload for `GET /api/v1/articles`."""
+    """Payload for `GET /api/v1/articles` & `articles/index.json`."""
 
     sport: SportFilter
     total: int = Field(ge=0)
@@ -790,7 +925,7 @@ class ArticleListResponse(ContractModel):
 
 
 class PortfolioCurrentResponse(ContractModel):
-    """Payload for `GET /api/v1/portfolio/current`."""
+    """Payload for `GET /api/v1/portfolio/current` & `portfolio/current-{sport}.json`."""
 
     sport: SportFilter
     kpis: PortfolioKPIs
@@ -847,7 +982,7 @@ class SettledPickRecord(ContractModel):
 
 
 class PortfolioPerformanceResponse(ContractModel):
-    """Payload for `GET /api/v1/portfolio/performance`."""
+    """Payload for `GET /api/v1/portfolio/performance` & `portfolio/performance.json`."""
 
     sport: SportFilter
     kpis: PortfolioKPIs
@@ -859,7 +994,7 @@ class PortfolioPerformanceResponse(ContractModel):
 
 
 class CorrelationsResponse(ContractModel):
-    """Payload for `GET /api/v1/quant/correlations?sport=...&game_id=...`."""
+    """Payload for `GET /api/v1/quant/correlations` & `correlations/{sport}/{game_id}.json`."""
 
     sport: SportFilter
     selected_game: NormalizedGame
@@ -882,10 +1017,12 @@ class LeagueFreshness(ContractModel):
 
 
 class OpsStatusResponse(ContractModel):
-    """Payload for `GET /api/v1/ops/status`."""
+    """Payload for `GET /api/v1/ops/status` & `ops/status.json`."""
 
     health: Literal["healthy", "degraded", "initializing"]
+    data_mode: DataMode = "api"
     db_path: str
+    github_actions_url: str | None = None
     total_fact_audit_pass_rate: float = Field(ge=0.0, le=100.0)
     leagues: list[LeagueFreshness]
     recent_runs: list[PipelineRunLog]

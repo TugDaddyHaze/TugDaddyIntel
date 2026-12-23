@@ -79,6 +79,19 @@ NAMED_TS_ALIASES: list[tuple[str, str]] = [
     ("BetSide", '"over" | "under" | "home" | "away"'),
     ("DistributionType", '"normal" | "lognormal" | "poisson"'),
     ("PortfolioTier", '"core_single" | "correlated_parlay" | "asymmetric_longshot"'),
+    ("ModelMode", '"adj" | "raw"'),
+    (
+        "ConvictionTier",
+        '"ELITE_ALPHA" | "HIGH_CONVICTION" | "VALUE_EDGE" | "LONGSHOT_SPRINKLE"',
+    ),
+    ("WeatherSeverity", '"ideal" | "low" | "moderate" | "high" | "severe" | "dome"'),
+    (
+        "GameScriptRegime",
+        '"baseline" | "away_blowout" | "neutral" | "home_blowout" | "shootout"',
+    ),
+    ("RosterStatus", '"ACTIVE_VERIFIED" | "QUESTIONABLE" | "OUT"'),
+    ("SportsbookId", '"fanduel" | "draftkings" | "hardrock" | "betmgm"'),
+    ("DataMode", '"static" | "api"'),
     (
         "AnomalyType",
         '"Z_SCORE_OUTLIER" | "REGRESSION_DIVERGENCE" | "MATCHUP_CHASM" | "STREAK_OR_SPLIT_SHOCK"',
@@ -224,12 +237,13 @@ def build_openapi_spec() -> dict[str, Any]:
     return {
         "openapi": "3.1.0",
         "info": {
-            "title": "Obsidian Telemetry — Multi-Sport Intelligence & Quant Platform API",
-            "version": "1.0.0",
+            "title": "TugDaddyBets — Multi-Sport Intelligence & Quant Platform API",
+            "version": "2.0.0",
             "description": (
-                "Locked REST API contract covering Command Center telemetry, Swipe Deck "
-                "micro-content, Scrollytelling editorial articles, 3-tier weekly portfolios, "
-                "Gaussian Copula Monte Carlo simulation, and autonomous pipeline operations."
+                "Locked REST & Static Snapshot API contract powering TugDaddyBets across "
+                "NFL, NBA, MLB, and NHL: Command Center telemetry, Swipe Deck micro-content, "
+                "Scrollytelling stories, 70/30 High-Floor 3-tier portfolios, Gaussian Copula "
+                "Monte Carlo & Exact 2^M Atomic Convolution, and autonomous pipeline operations."
             ),
         },
         "servers": [
@@ -456,8 +470,17 @@ def build_openapi_spec() -> dict[str, Any]:
             "/api/v1/ops/trigger": {
                 "post": {
                     "operationId": "triggerPipelineRun",
-                    "summary": "Trigger an idempotent autonomous pipeline cycle",
+                    "summary": "Trigger an idempotent pipeline cycle (X-Ops-Key guarded)",
                     "tags": ["Ops"],
+                    "parameters": [
+                        {
+                            "name": "X-Ops-Key",
+                            "in": "header",
+                            "required": False,
+                            "description": "Required when OPS_API_KEY is configured on the server.",
+                            "schema": {"type": "string"},
+                        }
+                    ],
                     "requestBody": {
                         "required": True,
                         "content": {
@@ -470,7 +493,8 @@ def build_openapi_spec() -> dict[str, Any]:
                         "200": json_response(
                             "OpsTriggerResponse",
                             "Completed or accepted pipeline execution log.",
-                        )
+                        ),
+                        "401": {"description": "Missing or invalid X-Ops-Key header."},
                     },
                 }
             },

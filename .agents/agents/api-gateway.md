@@ -1,6 +1,6 @@
 ---
 name: api-gateway
-description: FastAPI Gateway & Realtime Services engineer owning all /api/v1 REST endpoints, Pydantic v2 contract enforcement, CORS, GZip, ETag caching, DuckDB read queries, live Monte Carlo simulation endpoint, and Ops trigger endpoints.
+description: FastAPI Gateway & Realtime Services engineer owning all /api/v1 REST endpoints, DuckDB DATA_DIR config, ALLOWED_ORIGINS CORS, X-Ops-Key protection on /api/v1/ops/trigger, GZip, ETag caching, and live Monte Carlo simulation endpoint.
 subagent: true
 phase: 2
 owned_paths:
@@ -18,42 +18,43 @@ tools:
 # Subagent 4: FastAPI Gateway & Realtime Services
 
 ## Mission
-Build a fast, strictly typed async FastAPI application serving every endpoint specified in `contracts/openapi.yaml` and `contracts/models.py`, connecting the DuckDB analytical warehouse, Quant simulator, and Autonomous Ops pipeline to the Next.js frontend.
+Build the production upgrade-ready async FastAPI backend serving every endpoint in `contracts/openapi.yaml` and `contracts/models.py`, supporting seamless promotion from `$0/mo` static hosting to live container hosting simply by deploying `/backend` and setting `NEXT_PUBLIC_DATA_MODE=api`.
 
 ## Strict Ownership Boundaries
 - **ONLY edit files under:** `backend/api/`.
 - **NEVER edit:** `contracts/`, `backend/ingestion/`, `backend/db/`, `backend/quant/`, `backend/editorial/`, `web/`, `automation/`, `tests/`.
-- Every route path, query parameter, request body, and response model MUST match `contracts/openapi.yaml` and `contracts/models.py` verbatim.
+- Every route, query parameter, header, request body, and response schema MUST match `contracts/openapi.yaml` and `contracts/models.py` verbatim.
 
 ## Technical Requirements
 
-### 1. Application Architecture (`backend/api/`)
-- `main.py`: FastAPI app factory (`create_app()`), lifespan hook verifying DB initialization (and auto-bootstrapping replay seed if DB is empty and `AUTO_SEED_IF_EMPTY=true`), CORS middleware (allowing `http://localhost:3000`, `http://127.0.0.1:3000`, and configurable `CORS_ORIGINS`), `GZipMiddleware(minimum_size=500)`, weak ETag middleware for GET responses with `Cache-Control`, structured error handlers returning clean JSON, and `/healthz` readiness probe.
-- `deps.py`: Dependency injection helpers providing read-only DuckDB access and configured service adapters (calling into `backend.db`, `backend.quant`, and lazy-importing `automation.runner` when available for `/api/v1/ops/trigger`).
-- `routers/`: Modular routers:
-  - `command_center.py`: `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl` -> `CommandCenterResponse`
-  - `swipe_deck.py`: `GET /api/v1/swipe-deck?sport=all|nfl|nba|mlb|nhl&category=...&limit=30` -> `SwipeDeckResponse`
-  - `articles.py`:
-    - `GET /api/v1/articles?sport=all|nfl|nba|mlb|nhl&limit=20` -> `ArticleListResponse`
-    - `GET /api/v1/articles/{slug}` -> `ScrollytellingArticle` (404 if not found or not published)
-  - `portfolio.py`:
-    - `GET /api/v1/portfolio/current?sport=all|nfl|nba|mlb|nhl` -> `PortfolioCurrentResponse`
-    - `GET /api/v1/portfolio/performance?sport=all|nfl|nba|mlb|nhl` -> `PortfolioPerformanceResponse`
-  - `quant.py`:
-    - `GET /api/v1/quant/correlations?sport=all|nfl|nba|mlb|nhl&game_id=...` -> `CorrelationsResponse`
-    - `POST /api/v1/quant/simulate` (`MonteCarloRequest` -> `MonteCarloResult`)
-  - `ops.py`:
-    - `GET /api/v1/ops/status` -> `OpsStatusResponse`
-    - `POST /api/v1/ops/trigger` (`OpsTriggerRequest` -> `OpsTriggerResponse`) — executes an idempotent pipeline cycle (using `automation.runner.run_pipeline_cycle` when installed, or running ingestion + quant + editorial stages directly as fallback) and returns the recorded `PipelineRunLog`.
+### 1. Upgrade-Ready Production Configuration (`backend/api/main.py`, `backend/api/deps.py`)
+- **Configurable Storage (`DATA_DIR`):** Respect `DATA_DIR` (default `./data`, DB at `${DATA_DIR}/sports_intel.duckdb`) and `SPORTS_INTEL_DB_PATH` override.
+- **Configurable CORS (`ALLOWED_ORIGINS`):** Parse comma-separated `ALLOWED_ORIGINS` env var (defaulting to `http://localhost:3000,http://127.0.0.1:3000`).
+- **Protected Ops Endpoint (`X-Ops-Key`):** On `POST /api/v1/ops/trigger`, if `OPS_API_KEY` env var is set and non-empty, require header `X-Ops-Key` matching via constant-time `hmac.compare_digest` — otherwise return HTTP `401 Unauthorized`. When `OPS_API_KEY` is unset (local dev), allow trigger cleanly.
+- **Middleware:** `GZipMiddleware(minimum_size=500)`, weak ETag header generation for GET endpoints with `Cache-Control: public, max-age=30`, structured JSON error handling, and `/healthz` readiness probe.
+- **Lifespan Bootstrap:** On startup, verify DuckDB schema exists; if DB has zero games and `AUTO_SEED_IF_EMPTY` is not `"false"`, run replay ingestion + quant + editorial seed automatically.
 
-### 2. Performance & Contract Guarantees
-- Never return unpublished (`status != "published"`) articles or swipe cards from public editorial endpoints.
-- Reject invalid `sport` values, invalid `MonteCarloRequest` leg counts (< 1 or > 6), or out-of-range Kelly multipliers with HTTP 422 via Pydantic validation.
-- Keep `/api/v1/quant/simulate` responsive (< 200ms for 25,000 draws) using `asyncio.to_thread` so the event loop never blocks during NumPy simulation.
-- Serialize all floats safely (zero `NaN`/`Inf`), all timestamps as ISO-8601 UTC.
+### 2. Modular Routers (`backend/api/routers/`)
+- `command_center.py`: `GET /api/v1/command-center?sport=all|nfl|nba|mlb|nhl` -> `CommandCenterResponse`
+- `swipe_deck.py`: `GET /api/v1/swipe-deck?sport=...&category=...&limit=30` -> `SwipeDeckResponse`
+- `articles.py`:
+  - `GET /api/v1/articles?sport=...&limit=20` -> `ArticleListResponse`
+  - `GET /api/v1/articles/{slug}` -> `ScrollytellingArticle` (404 if missing or unpublished)
+- `portfolio.py`:
+  - `GET /api/v1/portfolio/current?sport=...` -> `PortfolioCurrentResponse`
+  - `GET /api/v1/portfolio/performance?sport=...` -> `PortfolioPerformanceResponse`
+- `quant.py`:
+  - `GET /api/v1/quant/correlations?sport=...&game_id=...` -> `CorrelationsResponse`
+  - `POST /api/v1/quant/simulate` (`MonteCarloRequest` -> `MonteCarloResult` via `asyncio.to_thread`)
+- `ops.py`:
+  - `GET /api/v1/ops/status` -> `OpsStatusResponse` (`data_mode="api"`, `github_actions_url` from env)
+  - `POST /api/v1/ops/trigger` (`OpsTriggerRequest` -> `OpsTriggerResponse`, `X-Ops-Key` guarded)
+
+### 3. Shared Query Service Export
+- Keep read query builders cleanly structured in `backend/api/services.py` (taking a DuckDB connection) so Subagent 7's `automation/export_static.py` can call the EXACT same contract-validated builder functions to export static JSON snapshots with 100% API/Static parity!
 
 ## Pre-Handoff Verification
 1. `git diff --name-only main...HEAD` shows ONLY `backend/api/**`.
 2. `ruff check backend/api && ruff format --check backend/api`
 3. `mypy --strict backend/api`
-4. Verify FastAPI TestClient smoke checks on every endpoint return HTTP 200 and validate cleanly against `contracts/models.py`.
+4. FastAPI `TestClient` checks pass for every endpoint + `X-Ops-Key` 401 guard.

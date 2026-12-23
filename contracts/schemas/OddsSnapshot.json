@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Normalized sportsbook market line with open/current/closing prices and no-vig probability.",
+  "description": "Normalized sportsbook market line with Power De-Vigged no-vig probability.",
   "properties": {
     "bookmaker": {
       "default": "consensus",
