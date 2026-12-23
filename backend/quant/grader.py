@@ -201,12 +201,18 @@ def _seed_historical_settled_slates(
 ) -> int:
     """Backfill deterministic, zero-lookahead historical portfolios on completed slates.
 
-    Invoked ONLY when `portfolio_legs` currently has 0 rows for `league_id` so that a
-    freshly seeded replay warehouse immediately possesses a rich multi-week settled ledger,
-    equity curve, CLV distribution, and Brier reliability curve across ALL completed weeks.
+    Invoked ONLY when `portfolio_legs` currently has 0 rows tied to completed (`final`)
+    games for `league_id` so that a freshly seeded replay warehouse immediately possesses
+    a rich multi-week settled ledger, equity curve, CLV distribution, and Brier curve
+    regardless of whether `build_all_portfolios` runs before or after `grade_settled_picks`.
     """
     existing = con.execute(
-        "SELECT COUNT(*) FROM portfolio_legs WHERE league_id = ?",
+        """
+        SELECT COUNT(*)
+        FROM portfolio_legs pl
+        JOIN games g ON pl.game_id = g.game_id
+        WHERE pl.league_id = ? AND g.status = 'final'
+        """,
         [league_id],
     ).fetchone()
     if existing is not None and int(existing[0]) > 0:
