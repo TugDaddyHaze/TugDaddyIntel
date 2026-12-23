@@ -2,3 +2,6 @@ allowBuilds:
   esbuild: true
   "@tailwindcss/oxide": true
   sharp: true
+
+publicHoistPattern:
+  - "*eslint*"
