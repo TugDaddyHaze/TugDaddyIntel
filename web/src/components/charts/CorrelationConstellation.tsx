@@ -171,7 +171,7 @@ export function CorrelationConstellation({
         <div>
           <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>RADIAL CHORD WEB · PSD COVARIANCE</span>
+            <span>PSD COVARIANCE WEB</span>
           </div>
           <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-none text-[var(--text-primary)]">
             {title}
@@ -244,9 +244,7 @@ export function CorrelationConstellation({
         ) : (
           <div className="flex items-center gap-2 font-mono text-[11px] text-zinc-400">
             <Crosshair className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
-            <span>
-              Tap any team-ringed node to add/remove from your Parlay Slip · Hover chords for shrunk ρ
-            </span>
+            <span>Select nodes to build slip · Hover chords for ρ</span>
           </div>
         )}
       </div>

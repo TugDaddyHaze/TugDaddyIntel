@@ -7,10 +7,6 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
-  FlaskConical,
-  Layers,
-  ShieldCheck,
-  TrendingUp,
 } from "lucide-react";
 import type {
   CommandCenterResponse,
@@ -25,20 +21,19 @@ import {
   WeatherGaugeBadge,
   formatAuthorPersona,
   formatCurrency,
-  formatPct,
   getTeamPalette,
   useSportTheme,
 } from "@/design-system";
 import {
-  EdgeSignalField,
+  EdgeCompass,
   NotchedActionTicket,
   ScrollytellingChartStage,
 } from "@/components/charts";
 import { getCommandCenter } from "@/features/shared/api";
 import { buildQuantHandoffUrl } from "@/features/shared/quantHandoff";
 import {
+  useBankrollConfig,
   useTelemetryRefreshToken,
-  useUnitSize,
 } from "@/features/shared/telemetryBus";
 import {
   TelemetryErrorState,
@@ -60,11 +55,12 @@ export function CommandCenterView() {
   const router = useRouter();
   const { sport, meta } = useSportTheme();
   const refreshToken = useTelemetryRefreshToken();
-  const { unitDollars } = useUnitSize();
+  const { bankroll, unitDollars } = useBankrollConfig();
 
   const [data, setData] = useState<CommandCenterResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [highlightedEntryId, setHighlightedEntryId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -101,6 +97,17 @@ export function CommandCenterView() {
     [router]
   );
 
+  const handleJumpToEntry = useCallback((entry: PortfolioEntry) => {
+    setHighlightedEntryId(entry.entry_id);
+    const el = document.getElementById(`ticket-${entry.entry_id}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    window.setTimeout(() => {
+      setHighlightedEntryId((cur) => (cur === entry.entry_id ? null : cur));
+    }, 2400);
+  }, []);
+
   const gamesById = useMemo(() => {
     const map = new Map<string, NormalizedGame>();
     for (const g of data?.upcoming_games ?? []) {
@@ -109,7 +116,6 @@ export function CommandCenterView() {
     return map;
   }, [data?.upcoming_games]);
 
-  // Prioritize correlated parlay stack for the hero ticket slot, followed by remaining edges
   const { heroStackEntry, remainingEdges } = useMemo(() => {
     const edges = data?.top_correlated_edges ?? [];
     if (edges.length === 0) return { heroStackEntry: null, remainingEdges: [] };
@@ -124,11 +130,11 @@ export function CommandCenterView() {
 
   if (loading && !data) {
     return (
-      <div className="space-y-5" data-testid="command-center-loading">
-        <TelemetrySkeleton lines={1} heightClass="min-h-[64px]" />
+      <div className="space-y-4" data-testid="command-center-loading">
+        <TelemetrySkeleton lines={1} heightClass="min-h-[44px]" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <TelemetrySkeleton className="lg:col-span-7" heightClass="min-h-[420px]" lines={5} />
-          <TelemetrySkeleton className="lg:col-span-5" heightClass="min-h-[420px]" lines={4} />
+          <TelemetrySkeleton className="lg:col-span-7" heightClass="min-h-[380px]" lines={4} />
+          <TelemetrySkeleton className="lg:col-span-5" heightClass="min-h-[380px]" lines={4} />
         </div>
       </div>
     );
@@ -137,7 +143,7 @@ export function CommandCenterView() {
   if (error && !data) {
     return (
       <TelemetryErrorState
-        title="Command Center Feed Unavailable"
+        title="Command Center Unavailable"
         message={error}
         onRetry={() => void loadData()}
       />
@@ -159,137 +165,71 @@ export function CommandCenterView() {
   const heroGame = heroStackEntry ? gamesById.get(heroStackEntry.game_id) : undefined;
 
   return (
-    <div className="space-y-6" data-testid="command-center-view">
-      {/* Editorial Sportsbook Magazine Slate Masthead */}
-      <section className="flex flex-col justify-between gap-3 border-b-2 border-[var(--border-strong)] pb-4 md:flex-row md:items-end">
-        <div className="max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
-            <span
-              className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
-              style={{
-                backgroundColor: "var(--accent-primary)",
-                color: "var(--accent-ink)",
-              }}
-            >
-              {meta.shortLabel} SLATE DESK
-            </span>
-            <span className="text-[var(--text-secondary)]">
-              {BRAND.portfolioProfile}
-            </span>
-            {data.latest_run && (
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {formatPct(data.latest_run.fact_audit_pass_rate, 0)} Grounded
-              </span>
-            )}
-          </div>
-          <h1 className="mt-1.5 font-display text-3xl font-extrabold leading-[0.95] tracking-tight text-[var(--text-primary)] sm:text-5xl">
-            {meta.shortLabel === "ALL"
-              ? "MULTI-SPORT EDGE COMMAND"
-              : `${meta.shortLabel} EDGE SIGNAL DESK`}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-            {meta.editorialTagline}
-          </p>
-        </div>
+    <div className="space-y-4 sm:space-y-5" data-testid="command-center-view">
+      {/* Crisp 1-Line Editorial Masthead (Zero multi-line jargon subtitle or redundant nav buttons!) */}
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="truncate font-display text-2xl font-extrabold uppercase leading-none tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          {meta.shortLabel === "ALL"
+            ? "Edge Command"
+            : `${meta.shortLabel} Edge Command`}
+        </h1>
+        <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
+          {data.top_correlated_edges.length} Active Slips
+        </span>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/deck"
-            className="telemetry-focus inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
-          >
-            <Layers className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-            <span>4-Lens Deck</span>
-          </Link>
-          <Link
-            href="/quant"
-            className="telemetry-focus inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[var(--accent-ink)] transition-opacity hover:opacity-90"
-          >
-            <FlaskConical className="h-3.5 w-3.5" />
-            <span>Quant Lab</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* Compact Horizontal Live Telemetry Tape (ZERO 2x3 Gray SaaS KPI Box Grids!) */}
+      {/* Slim Horizontal Live Telemetry Tape (Bankroll · Active Risk % · Net Units / ROI) */}
       <section
         aria-label="Live Slate Telemetry Tape"
         data-testid="command-center-kpis"
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[4px] border border-[var(--border-strong)] border-l-4 border-l-[var(--accent-primary)] bg-[#101218] px-4 py-2.5 font-mono text-xs tabular-nums"
+        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-[4px] border border-[var(--border-strong)] border-l-4 border-l-[var(--accent-primary)] bg-[#101218] px-3.5 py-2 font-mono text-xs tabular-nums"
       >
-        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="flex items-baseline gap-1.5">
             <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
               BANKROLL
             </span>
-            <MetricTicker
-              value={kpis.bankroll_reference}
-              format={(v) => formatCurrency(v, 0)}
-              className="font-extrabold text-[var(--text-primary)]"
-            />
+            <span className="font-extrabold text-[var(--text-primary)]">
+              {formatCurrency(bankroll, 0)}
+            </span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              (1u {formatCurrency(unitDollars, unitDollars < 10 && !Number.isInteger(unitDollars) ? 2 : 0)})
+            </span>
           </div>
           <span className="text-white/15">|</span>
           <div className="flex items-baseline gap-1.5">
             <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
-              ROI
+              NET
             </span>
+            <MetricTicker
+              value={kpis.cumulative_pnl_units}
+              decimals={1}
+              suffix="u"
+              signed
+              colorBySign
+              className="font-extrabold"
+            />
+            <span className="text-[10px] text-[var(--text-muted)]">·</span>
             <MetricTicker
               value={kpis.roi_pct}
               decimals={1}
               suffix="%"
               signed
               colorBySign
-              className="font-extrabold"
-            />
-          </div>
-          <span className="text-white/15">|</span>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
-              PNL
-            </span>
-            <MetricTicker
-              value={kpis.cumulative_pnl_units}
-              decimals={2}
-              suffix="u"
-              signed
-              colorBySign
-              className="font-extrabold"
-            />
-          </div>
-          <span className="text-white/15">|</span>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
-              CLV
-            </span>
-            <MetricTicker
-              value={kpis.avg_clv_pct}
-              decimals={2}
-              suffix="%"
-              signed
-              colorBySign
               className="font-bold"
             />
           </div>
-          <span className="text-white/15">|</span>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
-              BRIER
-            </span>
-            <span className="font-bold text-emerald-400">
-              {kpis.brier_score.toFixed(3)}
-            </span>
-          </div>
         </div>
 
-        {/* Inline 18% Slate Risk Cap Bar */}
+        {/* Inline Active Risk % Bar */}
         <div
           data-testid="slate-risk-bar"
-          className="flex shrink-0 items-center gap-2.5 pl-2"
+          className="flex shrink-0 items-center gap-2"
         >
           <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
-            SLATE RISK
+            RISK
           </span>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10">
+          <div className="h-2 w-20 overflow-hidden rounded-full bg-white/10 sm:w-24">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
@@ -304,16 +244,15 @@ export function CommandCenterView() {
         </div>
       </section>
 
-      {/* HERO ASYMMETRIC STAGE: Interactive Edge Signal Field (7) + Featured Correlated Stack Ticket (5) */}
-      <section className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+      {/* HERO STAGE: Interactive 180° Edge Compass (7) + Featured Correlated Stack Slip (5) */}
+      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <EdgeSignalField
-            entries={data.top_correlated_edges}
+          <EdgeCompass
+            entries={data.top_correlated_edges.slice(0, 7)}
             cards={data.quick_hits_preview}
-            unitDollars={unitDollars}
+            onJumpToEntry={handleJumpToEntry}
             onSimulateEntry={handleSimulateEntry}
             onSimulateCard={handleSimulateCard}
-            className="h-full"
           />
         </div>
 
@@ -321,64 +260,55 @@ export function CommandCenterView() {
           {heroStackEntry ? (
             <NotchedActionTicket
               entry={heroStackEntry}
-              unitDollars={unitDollars}
               weatherTelemetry={heroGame?.weather_telemetry ?? null}
               venue={heroGame?.venue ?? null}
               onSimulate={handleSimulateEntry}
-              className="h-full"
+              highlighted={highlightedEntryId === heroStackEntry.entry_id}
             />
           ) : (
-            <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-center">
-              <TrendingUp className="mb-2 h-6 w-6 text-[var(--accent-primary)]" />
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 text-center">
               <p className="font-display text-xl font-bold text-[var(--text-primary)]">
                 No Active Stack Ticket
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                Switch leagues or open Quant Lab to build a correlated slip.
+                Switch leagues to inspect active plays.
               </p>
             </div>
           )}
         </div>
       </section>
 
-      {/* TOP CORRELATED STACKS & EDGE TICKETS RAIL (Scroll-Depth + Team Aura!) */}
+      {/* TOP CORRELATED PLAYS RAIL */}
       {remainingEdges.length > 0 && (
         <section
-          aria-label="Top Correlated Portfolio Edges"
+          aria-label="Top Correlated Plays"
           data-testid="top-correlated-edges"
-          className="space-y-4"
+          className="space-y-3.5"
         >
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
-            <div>
-              <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
-                <TrendingUp className="h-3.5 w-3.5" />
-                <span>ACTIONABLE EDGE SLIPS · EXPLICIT LEGS</span>
-              </div>
-              <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-none text-[var(--text-primary)] sm:text-3xl">
-                Top Correlated Plays
-              </h2>
-            </div>
-
+          <div className="flex items-end justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+            <h2 className="font-display text-2xl font-extrabold leading-none text-[var(--text-primary)] sm:text-3xl">
+              Top Plays
+            </h2>
             <Link
               href="/portfolio"
               className="telemetry-focus inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)] hover:underline"
             >
-              <span>Full 70/30 Portfolio</span>
+              <span>Full Portfolio</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {remainingEdges.slice(0, 4).map((entry) => {
+            {remainingEdges.slice(0, 6).map((entry) => {
               const g = gamesById.get(entry.game_id);
               return (
                 <NotchedActionTicket
                   key={entry.entry_id}
                   entry={entry}
-                  unitDollars={unitDollars}
                   weatherTelemetry={g?.weather_telemetry ?? null}
                   venue={g?.venue ?? null}
                   onSimulate={handleSimulateEntry}
+                  highlighted={highlightedEntryId === entry.entry_id}
                   compact
                 />
               );
@@ -387,33 +317,28 @@ export function CommandCenterView() {
         </section>
       )}
 
-      {/* LOWER MAGAZINE STAGE: Featured Poster Story (8) + Upcoming Slate Board (4) */}
+      {/* LOWER STAGE: Cover Story (8) + Upcoming Slate Schedule (4) */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Featured Editorial Cover Story */}
         <article
           data-testid="featured-story-card"
           className="flex flex-col justify-between gap-4 overflow-hidden rounded-[6px] border-2 border-[var(--border-strong)] border-t-[5px] border-t-[var(--accent-primary)] bg-[#101218] p-5 shadow-[6px_6px_0_rgba(0,0,0,0.45)] lg:col-span-8"
         >
           {featured ? (
             <>
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-wider"
+                      className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider"
                       style={{
                         backgroundColor: SPORT_META[featured.league_id].primary,
                         color: featured.league_id === "mlb" ? "#FFFFFF" : "#090A0D",
                       }}
                     >
-                      COVER STORY · {SPORT_META[featured.league_id].shortLabel}
+                      COVER · {SPORT_META[featured.league_id].shortLabel}
                     </span>
                     <span className="text-[var(--text-secondary)]">
                       {featured.week_or_slate}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-emerald-400">
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      {formatPct(featured.fact_audit_pass_rate, 0)} Grounded
                     </span>
                   </div>
                   <span className="text-[var(--text-muted)]">
@@ -425,7 +350,7 @@ export function CommandCenterView() {
                   href={`/stories/read?slug=${encodeURIComponent(featured.slug)}`}
                   className="group block"
                 >
-                  <h2 className="font-display text-3xl font-extrabold leading-[0.98] tracking-tight text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)] sm:text-4xl">
+                  <h2 className="font-display text-2xl font-extrabold leading-[1.02] tracking-tight text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)] sm:text-4xl">
                     {featured.title}
                   </h2>
                 </Link>
@@ -433,40 +358,15 @@ export function CommandCenterView() {
                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   {featured.dek}
                 </p>
-
-                {featured.key_stat_badges.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {featured.key_stat_badges.slice(0, 4).map((stat) => (
-                      <div
-                        key={`${stat.label}-${stat.value}`}
-                        className="rounded-[4px] border border-white/10 bg-[#07080B] px-2.5 py-1.5"
-                      >
-                        <div className="font-mono text-[9px] font-bold uppercase text-[var(--text-muted)]">
-                          {stat.label}
-                        </div>
-                        <div className="font-mono text-xs font-extrabold tabular-nums text-[var(--text-primary)]">
-                          {stat.value}
-                          {stat.delta && (
-                            <span className="ml-1.5 text-[10px] text-[var(--accent-primary)]">
-                              {stat.delta}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              <div className="pt-1">
-                <ScrollytellingChartStage
-                  directive={featured.preview_chart}
-                  sport={featured.league_id}
-                  compact
-                />
-              </div>
+              <ScrollytellingChartStage
+                directive={featured.preview_chart}
+                sport={featured.league_id}
+                compact
+              />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
                 <p className="max-w-md border-l-2 border-[var(--accent-primary)] pl-3 text-xs leading-relaxed text-[var(--text-secondary)]">
                   “{featured.hero_thesis}”
                 </p>
@@ -476,15 +376,15 @@ export function CommandCenterView() {
                   className="telemetry-focus inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--accent-primary)] px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[var(--accent-ink)] hover:opacity-90"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
-                  <span>Read Investigation</span>
+                  <span>Read Story</span>
                 </Link>
               </div>
             </>
           ) : (
-            <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+            <div className="flex min-h-[240px] flex-col items-center justify-center text-center">
               <BookOpen className="mb-2 h-6 w-6 text-[var(--accent-primary)]" />
               <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
-                Browse Editorial Desk
+                Editorial Desk
               </h2>
               <Link
                 href="/stories"
@@ -496,24 +396,21 @@ export function CommandCenterView() {
           )}
         </article>
 
-        {/* Upcoming Slate Matchups (Strictly Outdoor Weather Only — Zero Indoor Badges!) */}
+        {/* Upcoming Slate Matchups (Outdoor Weather Only) */}
         <section
           data-testid="upcoming-games-rail"
           className="space-y-3 rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] p-4 shadow-[6px_6px_0_rgba(0,0,0,0.45)] lg:col-span-4"
         >
-          <div className="border-b border-[var(--border-hairline)] pb-2.5">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
-              <Calendar className="h-3.5 w-3.5" />
-              <span>SLATE SCHEDULE</span>
-            </div>
-            <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-none text-[var(--text-primary)]">
+          <div className="flex items-center gap-1.5 border-b border-[var(--border-hairline)] pb-2">
+            <Calendar className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="font-display text-xl font-extrabold leading-none text-[var(--text-primary)]">
               Upcoming Matchups
             </h2>
           </div>
 
           {data.upcoming_games.length === 0 ? (
             <div className="rounded bg-[#07080B] p-5 text-center text-xs text-[var(--text-muted)]">
-              No scheduled games found in current snapshot.
+              No scheduled games found.
             </div>
           ) : (
             <div className="space-y-2">
@@ -549,12 +446,12 @@ export function CommandCenterView() {
                             {game.away_team_abbr} @ {game.home_team_abbr}
                           </span>
                         </div>
-                        {/* Strictly hides indoor/dome weather badges */}
                         <WeatherGaugeBadge
                           leagueId={game.league_id}
                           telemetry={game.weather_telemetry}
                           venue={game.venue}
-                          riskScore={game.weather_telemetry?.risk_score ?? 8}
+                          homeTeamAbbr={game.home_team_abbr}
+                          riskScore={game.weather_telemetry?.risk_score ?? 0}
                           compact
                         />
                       </div>

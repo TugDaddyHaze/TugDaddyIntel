@@ -17,7 +17,6 @@ import type {
   WeeklyPortfolio,
 } from "@contracts/types";
 import {
-  BRAND,
   Badge,
   MetricTicker,
   PORTFOLIO_TIER_META,
@@ -25,8 +24,8 @@ import {
   cn,
   computePortfolioGrade,
   formatAmericanOdds,
-  formatCurrency,
   formatPct,
+  formatStakeDollars,
   formatUnits,
   useSportTheme,
 } from "@/design-system";
@@ -48,7 +47,20 @@ import {
   getPortfolioPerformance,
 } from "@/features/shared/api";
 import { buildQuantHandoffUrl } from "@/features/shared/quantHandoff";
-import { useTelemetryRefreshToken } from "@/features/shared/telemetryBus";
+import {
+  BANKROLL_PRESETS,
+  DEFAULT_BANKROLL,
+  DEFAULT_UNIT_DOLLARS,
+  MAX_BANKROLL,
+  MIN_BANKROLL,
+  MIN_UNIT_DOLLARS,
+  UNIT_DOLLAR_PRESETS,
+  bankrollToLogSlider,
+  computePlayStakeDollars,
+  logSliderToBankroll,
+  useBankrollConfig,
+  useTelemetryRefreshToken,
+} from "@/features/shared/telemetryBus";
 import {
   TelemetryErrorState,
   TelemetrySkeleton,
@@ -92,13 +104,23 @@ export function PortfolioStudioView() {
   const router = useRouter();
   const { sport, meta } = useSportTheme();
   const refreshToken = useTelemetryRefreshToken();
+  const {
+    config: bankrollConfig,
+    bankroll,
+    sizingMode,
+    fixedUnit,
+    unitDollars,
+    setBankroll,
+    setSizingMode,
+    setFixedUnit,
+    resetDefaults: resetBankrollDefaults,
+  } = useBankrollConfig();
 
   const [currentData, setCurrentData] = useState<PortfolioCurrentResponse | null>(null);
   const [perfData, setPerfData] = useState<PortfolioPerformanceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [bankroll, setBankroll] = useState(10000);
   const [kellyFraction, setKellyFraction] = useState(0.25);
   const [userAdjustedKelly, setUserAdjustedKelly] = useState(false);
 
@@ -116,7 +138,6 @@ export function PortfolioStudioView() {
       setCurrentData(current);
       setPerfData(perf);
       if (!userAdjustedKelly) {
-        setBankroll(current.kpis.bankroll_reference || 10000);
         setKellyFraction(current.portfolios[0]?.kelly_fraction ?? 0.25);
       }
     } catch (err) {
@@ -137,9 +158,12 @@ export function PortfolioStudioView() {
   const portfolios = useMemo(() => currentData?.portfolios ?? [], [currentData]);
   const allEntries = useMemo(() => getAllEntries(portfolios), [portfolios]);
 
-  const defaultBankroll = currentData?.kpis.bankroll_reference ?? 10000;
   const defaultKelly = portfolios[0]?.kelly_fraction ?? 0.25;
   const isCustomKelly = Math.abs(kellyFraction - defaultKelly) > 1e-4;
+  const isCustomBankroll =
+    bankroll !== DEFAULT_BANKROLL ||
+    sizingMode !== "fixed" ||
+    fixedUnit !== DEFAULT_UNIT_DOLLARS;
 
   // Live Kelly recalculation strictly honoring 3% / 0.75% / 5% game / 18% slate caps
   const liveAllocation = useMemo(() => {
@@ -260,7 +284,7 @@ export function PortfolioStudioView() {
   };
 
   const handleResetControls = () => {
-    setBankroll(defaultBankroll);
+    resetBankrollDefaults();
     setKellyFraction(defaultKelly);
     setUserAdjustedKelly(false);
   };
@@ -293,9 +317,21 @@ export function PortfolioStudioView() {
   const kpis = currentData.kpis;
   const totalAllocatedPct =
     liveAllocation?.totalAllocatedPct ?? kpis.active_exposure_pct;
-  const totalAllocatedDollars = bankroll * (totalAllocatedPct / 100);
+  const totalAllocatedDollars = allEntries.reduce((sum, entry) => {
+    const stakePct =
+      liveAllocation?.stakesPct[entry.entry_id] ?? entry.recommended_stake_pct;
+    const stakeUnits =
+      liveAllocation?.units[entry.entry_id] ?? entry.recommended_units;
+    return (
+      sum +
+      computePlayStakeDollars({
+        stakeUnits,
+        stakePct,
+        config: bankrollConfig,
+      })
+    );
+  }, 0);
   const slateFillPct = Math.min(100, (totalAllocatedPct / MAX_SLATE_EXPOSURE_PCT) * 100);
-  const unitDollars = Math.max(10, bankroll * 0.01);
 
   const avgExpectedEv =
     portfolios.length > 0
@@ -317,9 +353,9 @@ export function PortfolioStudioView() {
   return (
     <div className="space-y-7" data-testid="portfolio-studio-view">
       {/* Direction B Portfolio Masthead with Bold Letter Grade Stamp (A+/B+) */}
-      <section className="flex flex-col justify-between gap-4 border-b-2 border-[var(--border-strong)] pb-5 lg:flex-row lg:items-end">
+      <section className="flex flex-col justify-between gap-4 border-b-2 border-[var(--border-strong)] pb-4 lg:flex-row lg:items-end">
         <div className="flex items-start gap-4">
-          {/* Bold v2.0.0 Portfolio Quant Rating Letter Grade Seal */}
+          {/* Bold Portfolio Quant Rating Letter Grade Seal */}
           <div
             data-testid="portfolio-letter-grade"
             className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-[6px] border-2 bg-[#07080B] shadow-[4px_4px_0_rgba(0,0,0,0.45)]"
@@ -340,27 +376,23 @@ export function PortfolioStudioView() {
           </div>
 
           <div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
-              <span
-                className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
-                style={{
-                  backgroundColor: "var(--accent-primary)",
-                  color: "var(--accent-ink)",
-                }}
-              >
-                {meta.shortLabel} PORTFOLIO STUDIO
-              </span>
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {BRAND.guardrailSummary}
-              </span>
-            </div>
+            <span
+              className="inline-block rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
+              style={{
+                backgroundColor: "var(--accent-primary)",
+                color: "var(--accent-ink)",
+              }}
+            >
+              {meta.shortLabel} PORTFOLIO STUDIO
+            </span>
             <h1 className="mt-1.5 font-display text-3xl font-extrabold leading-[0.95] tracking-tight text-[var(--text-primary)] sm:text-5xl">
               70/30 High-Floor Portfolio
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-              {gradeResult.label} · Core Alpha Singles, Max-1/Player Correlated Game-Script
-              Parlays, and capped Asymmetric Longshots with Exact 2^M Atomic Convolution.
+            <p className="mt-1 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+              {gradeResult.label} ·{" "}
+              {sizingMode === "fixed"
+                ? `Fixed 1u = ${formatStakeDollars(unitDollars, bankroll)}`
+                : `Auto 1% Bankroll (${formatStakeDollars(unitDollars, bankroll)})`}
             </p>
           </div>
         </div>
@@ -378,14 +410,17 @@ export function PortfolioStudioView() {
             <div className="text-[9px] font-bold uppercase text-[var(--text-muted)]">
               STAKED CAPITAL
             </div>
-            <div className="text-sm font-extrabold text-[var(--text-primary)]">
-              {formatCurrency(totalAllocatedDollars, 0)}
+            <div
+              data-testid="portfolio-staked-capital"
+              className="text-sm font-extrabold text-[var(--text-primary)]"
+            >
+              {formatStakeDollars(totalAllocatedDollars, bankroll)}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 70/30 Allocation Bar + Interactive Risk-Budget Sculptor */}
+      {/* 70/30 Allocation Bar + Interactive Risk-Budget & Everyday Bankroll Sculptor */}
       <section
         data-testid="portfolio-kelly-controls"
         className="space-y-4 rounded-[6px] border-2 border-[var(--border-strong)] border-t-[5px] border-t-[var(--accent-primary)] bg-[#101218] p-4 shadow-[6px_6px_0_rgba(0,0,0,0.45)] sm:p-5"
@@ -397,7 +432,7 @@ export function PortfolioStudioView() {
               aria-hidden="true"
             />
             <h2 className="font-display text-2xl font-extrabold leading-none text-[var(--text-primary)]">
-              70/30 Risk-Budget Sculptor
+              Bankroll &amp; Risk-Budget Sculptor
             </h2>
             {isCustomKelly && (
               <Badge variant="accent" size="xs">
@@ -405,14 +440,14 @@ export function PortfolioStudioView() {
               </Badge>
             )}
           </div>
-          {(userAdjustedKelly || bankroll !== defaultBankroll) && (
+          {(userAdjustedKelly || isCustomBankroll) && (
             <button
               type="button"
               onClick={handleResetControls}
               className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[#07080B] px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--text-secondary)] hover:text-white"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Defaults
+              Reset
             </button>
           )}
         </div>
@@ -424,10 +459,10 @@ export function PortfolioStudioView() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
             <span className="font-bold uppercase tracking-wider text-zinc-300">
-              Tier Allocation Split (Target: 70% Floor · 22% Parlays · 8% Tail)
+              Tier Split · Target 70 / 22 / 8
             </span>
             <span className="font-bold text-emerald-400">
-              Expected Portfolio EV {formatPct(avgExpectedEv, 1, true)}
+              Expected EV {formatPct(avgExpectedEv, 1, true)}
             </span>
           </div>
 
@@ -453,58 +488,184 @@ export function PortfolioStudioView() {
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
               Core Floor: <strong className="text-white">{tierSplit.coreShare.toFixed(0)}%</strong>{" "}
-              ({tierSplit.corePct.toFixed(1)}% cap)
+              ({tierSplit.corePct.toFixed(1)}%)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
-              Correlated Parlays:{" "}
-              <strong className="text-white">{tierSplit.parlayShare.toFixed(0)}%</strong> (
-              {tierSplit.parlayPct.toFixed(1)}% cap)
+              Parlays: <strong className="text-white">{tierSplit.parlayShare.toFixed(0)}%</strong> (
+              {tierSplit.parlayPct.toFixed(1)}%)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-orange-500" />
-              Tail Longshots:{" "}
-              <strong className="text-white">{tierSplit.longshotShare.toFixed(0)}%</strong> (
-              {tierSplit.longshotPct.toFixed(1)}% cap)
+              Tail: <strong className="text-white">{tierSplit.longshotShare.toFixed(0)}%</strong> (
+              {tierSplit.longshotPct.toFixed(1)}%)
             </span>
           </div>
         </div>
 
-        {/* Interactive Bankroll / Kelly / Slate Cap Sliders */}
+        {/* Interactive Everyday Bankroll ($50-$25k) / Kelly / Slate Cap Controls */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-4">
-            <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-zinc-400">BANKROLL</span>
-              <span className="font-extrabold tabular-nums text-white">
-                {formatCurrency(bankroll, 0)}
-              </span>
+          {/* Everyday Bankroll & Unit Sizing Card */}
+          <div className="space-y-2.5 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-mono text-xs">
+                <span className="font-bold text-zinc-400">BANKROLL</span>
+                <label className="inline-flex items-center rounded-[3px] border border-white/15 bg-[#101218] px-1.5 py-0.5">
+                  <span className="mr-0.5 text-zinc-500">$</span>
+                  <input
+                    type="number"
+                    min={MIN_BANKROLL}
+                    max={MAX_BANKROLL}
+                    step={10}
+                    value={bankroll}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) setBankroll(val);
+                    }}
+                    aria-label="Bankroll in dollars"
+                    data-testid="portfolio-bankroll-input"
+                    className="w-16 bg-transparent font-mono text-xs font-extrabold tabular-nums text-white outline-none"
+                  />
+                </label>
+              </div>
+
+              {/* Fixed Dollar Unit vs Auto % Mode Toggle */}
+              <div
+                role="tablist"
+                aria-label="Unit sizing mode"
+                className="inline-flex rounded-[3px] border border-white/15 bg-[#101218] p-0.5 font-mono text-[10px] font-bold"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sizingMode === "fixed"}
+                  data-testid="portfolio-mode-fixed"
+                  onClick={() => setSizingMode("fixed")}
+                  className={cn(
+                    "rounded-[2px] px-2 py-0.5 transition-colors",
+                    sizingMode === "fixed"
+                      ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  Fixed 1u
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sizingMode === "auto_pct"}
+                  data-testid="portfolio-mode-auto"
+                  onClick={() => setSizingMode("auto_pct")}
+                  className={cn(
+                    "rounded-[2px] px-2 py-0.5 transition-colors",
+                    sizingMode === "auto_pct"
+                      ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  Auto %
+                </button>
+              </div>
             </div>
-            <input
-              type="range"
-              min={1000}
-              max={100000}
-              step={500}
-              value={bankroll}
-              onChange={(e) => {
-                setBankroll(Number(e.target.value));
-                setUserAdjustedKelly(true);
-              }}
-              aria-label="Portfolio bankroll amount"
-              data-testid="portfolio-bankroll-slider"
-              className="w-full accent-[var(--accent-primary)]"
-            />
-            <div className="flex justify-between font-mono text-[10px] text-zinc-500">
-              <span>$1,000</span>
-              <span>1u = {formatCurrency(unitDollars, 0)}</span>
-              <span>$100,000</span>
+
+            {/* Quick Bankroll Presets ($50..$5,000) */}
+            <div className="flex flex-wrap items-center gap-1">
+              {BANKROLL_PRESETS.map((preset) => {
+                const active = bankroll === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setBankroll(preset)}
+                    data-testid={`portfolio-bankroll-preset-${preset}`}
+                    className={cn(
+                      "rounded-[3px] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums transition-colors",
+                      active
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                        : "bg-white/10 text-zinc-300 hover:text-white"
+                    )}
+                  >
+                    {preset >= 1000 ? `$${preset / 1000}k` : `$${preset}`}
+                  </button>
+                );
+              })}
             </div>
+
+            {/* Logarithmic / Stepped Bankroll Slider ($50 -> $25,000) */}
+            <div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={bankrollToLogSlider(bankroll)}
+                onChange={(e) => setBankroll(logSliderToBankroll(Number(e.target.value)))}
+                aria-label="Portfolio bankroll amount"
+                data-testid="portfolio-bankroll-slider"
+                className="w-full accent-[var(--accent-primary)]"
+              />
+              <div className="flex justify-between font-mono text-[10px] text-zinc-500">
+                <span>$50</span>
+                <span>1u = {formatStakeDollars(unitDollars, bankroll)}</span>
+                <span>$25,000</span>
+              </div>
+            </div>
+
+            {/* Fixed Dollar Unit Presets ($5..$100 + Custom) */}
+            {sizingMode === "fixed" && (
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-white/10 pt-2">
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-0.5 font-mono text-[10px] font-bold text-zinc-400">
+                    1U:
+                  </span>
+                  {UNIT_DOLLAR_PRESETS.map((preset) => {
+                    const disabled = preset > bankroll;
+                    const active = fixedUnit === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setFixedUnit(preset)}
+                        data-testid={`portfolio-unit-preset-${preset}`}
+                        className={cn(
+                          "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums transition-colors disabled:opacity-35",
+                          active
+                            ? "bg-emerald-400 text-[#07080B]"
+                            : "bg-white/10 text-zinc-300 hover:text-white"
+                        )}
+                      >
+                        ${preset}
+                      </button>
+                    );
+                  })}
+                </div>
+                <label className="inline-flex items-center rounded-[3px] border border-white/15 bg-[#101218] px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="mr-0.5 text-zinc-500">$</span>
+                  <input
+                    type="number"
+                    min={MIN_UNIT_DOLLARS}
+                    max={bankroll}
+                    step={1}
+                    value={fixedUnit}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) setFixedUnit(val);
+                    }}
+                    aria-label="Custom fixed 1u dollar size"
+                    data-testid="portfolio-unit-input"
+                    className="w-11 bg-transparent font-bold tabular-nums text-white outline-none"
+                  />
+                </label>
+              </div>
+            )}
           </div>
 
-          <div className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-4">
+          <div className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-3">
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-zinc-400">KELLY MULTIPLIER</span>
+              <span className="text-zinc-400">KELLY</span>
               <span className="font-extrabold tabular-nums text-[var(--accent-primary)]">
-                {kellyFraction.toFixed(2)}x Kelly
+                {kellyFraction.toFixed(2)}x
               </span>
             </div>
             <input
@@ -521,7 +682,7 @@ export function PortfolioStudioView() {
               data-testid="portfolio-kelly-slider"
               className="w-full accent-[var(--accent-primary)]"
             />
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {[0.15, 0.25, 0.35, 0.5].map((preset) => (
                 <button
                   key={preset}
@@ -597,7 +758,7 @@ export function PortfolioStudioView() {
                 : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
             )}
           >
-            All Tiers ({allEntries.length})
+            All ({allEntries.length})
           </button>
           {TIER_ORDER.map((tier) => {
             const tMeta = PORTFOLIO_TIER_META[tier];
@@ -671,6 +832,18 @@ export function PortfolioStudioView() {
             (acc, e) => acc + (liveAllocation?.units[e.entry_id] ?? e.recommended_units),
             0
           );
+          const tierDollars = entries.reduce((acc, e) => {
+            const pct = liveAllocation?.stakesPct[e.entry_id] ?? e.recommended_stake_pct;
+            const units = liveAllocation?.units[e.entry_id] ?? e.recommended_units;
+            return (
+              acc +
+              computePlayStakeDollars({
+                stakeUnits: units,
+                stakePct: pct,
+                config: bankrollConfig,
+              })
+            );
+          }, 0);
 
           return (
             <section
@@ -703,7 +876,7 @@ export function PortfolioStudioView() {
                   )}
                   {tier === "asymmetric_longshot" && (
                     <span className="rounded-[3px] border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
-                      Hard Cap ≤ 0.75%
+                      Cap ≤ 0.75%
                     </span>
                   )}
                 </div>
@@ -713,7 +886,7 @@ export function PortfolioStudioView() {
                   <strong className="text-[var(--text-primary)]">
                     {formatUnits(tierUnits, 2, false)}
                   </strong>{" "}
-                  ({formatCurrency(tierUnits * unitDollars, 0)})
+                  ({formatStakeDollars(tierDollars, bankroll)})
                 </span>
               </div>
 
@@ -742,7 +915,6 @@ export function PortfolioStudioView() {
                         }}
                         stakePctOverride={stakePct}
                         stakeUnitsOverride={stakeUnits}
-                        unitDollars={unitDollars}
                         onSimulate={handleSimulateEntry}
                       />
                     );
@@ -760,9 +932,8 @@ export function PortfolioStudioView() {
         className="space-y-4"
       >
         <div className="border-b border-[var(--border-hairline)] pb-2">
-          <div className="telemetry-kicker">QUANTITATIVE PERFORMANCE &amp; RISK TELEMETRY</div>
-          <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
-            Exact 2^M Atomic Convolution &amp; Historical Calibration
+          <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
+            Slate Payoff &amp; Track Record
           </h2>
         </div>
 
@@ -859,12 +1030,9 @@ export function PortfolioStudioView() {
         className="space-y-4 rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="telemetry-kicker">GRADED PERFORMANCE AUDIT</div>
-            <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-              Settled Pick Ledger
-            </h2>
-          </div>
+          <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            Settled Pick Ledger
+          </h2>
 
           <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[#06070A] p-0.5 font-mono text-[11px]">
             {(["all", "won", "lost", "push"] as const).map((status) => (

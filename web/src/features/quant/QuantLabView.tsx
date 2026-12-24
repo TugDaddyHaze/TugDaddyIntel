@@ -14,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   Server,
-  Sliders,
   Sparkles,
   Trash2,
   X,
@@ -40,8 +39,8 @@ import {
   WeatherGaugeBadge,
   cn,
   formatAmericanOdds,
-  formatCurrency,
   formatPct,
+  formatStakeDollars,
   getTeamPalette,
   useSportTheme,
 } from "@/design-system";
@@ -57,7 +56,15 @@ import {
   subscribeDataMode,
 } from "@/features/shared/api";
 import { clearHandoff, decodeHandoff } from "@/features/shared/quantHandoff";
-import { useTelemetryRefreshToken } from "@/features/shared/telemetryBus";
+import {
+  BANKROLL_PRESETS,
+  MAX_BANKROLL,
+  MIN_BANKROLL,
+  bankrollToLogSlider,
+  logSliderToBankroll,
+  useBankrollConfig,
+  useTelemetryRefreshToken,
+} from "@/features/shared/telemetryBus";
 import {
   TelemetryErrorState,
   TelemetrySkeleton,
@@ -168,6 +175,7 @@ export function QuantLabView() {
   const searchParams = useSearchParams();
   const { sport, setSport, meta } = useSportTheme();
   const refreshToken = useTelemetryRefreshToken();
+  const { bankroll, setBankroll } = useBankrollConfig();
 
   const [corrData, setCorrData] = useState<CorrelationsResponse | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
@@ -178,7 +186,6 @@ export function QuantLabView() {
   const [modelMode, setModelMode] = useState<ModelMode>("adj");
   const [applyWeibull, setApplyWeibull] = useState(true);
   const [applyShrinkage, setApplyShrinkage] = useState(true);
-  const [bankroll, setBankroll] = useState(10000);
   const [kellyFraction, setKellyFraction] = useState(0.25);
 
   const [simResult, setSimResult] = useState<MonteCarloResult | null>(null);
@@ -604,10 +611,6 @@ export function QuantLabView() {
           <h1 className="mt-2 font-display text-3xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-5xl">
             Correlation Constellation &amp; Copula Lab
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-            Tap any team-ringed radial node (or flip to the PSD matrix) to construct a 1–6 leg
-            correlated slip with Weibull survival, Power De-Vigging, and 25,000-draw Copula pricing.
-          </p>
         </div>
 
         {/* Game Selector & Outdoor-Only Weather Gauge */}
@@ -637,6 +640,7 @@ export function QuantLabView() {
               leagueId={corrData.selected_game.league_id}
               telemetry={corrData.selected_game.weather_telemetry}
               venue={corrData.selected_game.venue}
+              homeTeamAbbr={corrData.selected_game.home_team_abbr}
               riskScore={corrData.selected_game.weather_telemetry?.risk_score ?? 8}
             />
           </div>
@@ -850,26 +854,58 @@ export function QuantLabView() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-2.5 sm:grid-cols-2">
-                <label className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between font-mono text-[10px]">
-                    <span className="text-zinc-400">BANKROLL</span>
-                    <span className="font-bold tabular-nums text-white">
-                      {formatCurrency(bankroll, 0)}
-                    </span>
+              <div className="space-y-2.5 border-t border-white/10 pt-2.5">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="font-bold text-zinc-400">BANKROLL</span>
+                    <label className="inline-flex items-center rounded-[3px] border border-white/15 bg-[#101218] px-1.5 py-0.5">
+                      <span className="mr-0.5 text-zinc-500">$</span>
+                      <input
+                        type="number"
+                        min={MIN_BANKROLL}
+                        max={MAX_BANKROLL}
+                        step={10}
+                        value={bankroll}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (Number.isFinite(val)) setBankroll(val);
+                        }}
+                        aria-label="Bankroll size in dollars"
+                        data-testid="quant-bankroll-input"
+                        className="w-16 bg-transparent font-mono text-[11px] font-bold tabular-nums text-white outline-none"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {BANKROLL_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setBankroll(preset)}
+                        data-testid={`quant-bankroll-preset-${preset}`}
+                        className={cn(
+                          "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums transition-colors",
+                          bankroll === preset
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                            : "bg-white/10 text-zinc-300 hover:text-white"
+                        )}
+                      >
+                        {preset >= 1000 ? `$${preset / 1000}k` : `$${preset}`}
+                      </button>
+                    ))}
                   </div>
                   <input
                     type="range"
-                    min={1000}
-                    max={100000}
-                    step={500}
-                    value={bankroll}
-                    onChange={(e) => setBankroll(Number(e.target.value))}
-                    aria-label="Bankroll size in dollars"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={bankrollToLogSlider(bankroll)}
+                    onChange={(e) => setBankroll(logSliderToBankroll(Number(e.target.value)))}
+                    aria-label="Bankroll size slider"
                     data-testid="quant-bankroll-slider"
                     className="w-full accent-[var(--accent-primary)]"
                   />
-                </label>
+                </div>
 
                 <label className="flex flex-col gap-1">
                   <div className="flex items-center justify-between font-mono text-[10px]">
@@ -902,8 +938,7 @@ export function QuantLabView() {
                     Parlay Slip Empty
                   </p>
                   <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
-                    Tap any node on the Correlation Constellation or pick a leg below to run
-                    25,000 Gaussian Copula draws.
+                    Select nodes on the Constellation or pick a leg below.
                   </p>
                 </div>
               ) : (
@@ -1095,8 +1130,11 @@ export function QuantLabView() {
                     <span className="block text-[9px] font-bold text-[var(--ticket-ink-muted)]">
                       STAKE
                     </span>
-                    <strong className="text-[var(--ticket-ink)]">
-                      {formatCurrency(simResult.recommended_stake_dollars, 0)}
+                    <strong
+                      data-testid="quant-slip-stake"
+                      className="text-[var(--ticket-ink)]"
+                    >
+                      {formatStakeDollars(simResult.recommended_stake_dollars, bankroll)}
                     </strong>
                   </div>
                 </div>
@@ -1144,30 +1182,20 @@ export function QuantLabView() {
         result={simResult}
         loading={simulating}
         engineLabel={engineLabel}
+        bankroll={bankroll}
         showLegBreakdown
       />
 
       {/* 4-State Macro Game-Script Regime Stress Cards */}
       {simResult && simResult.regime_scenarios.length > 0 && (
         <section
-          aria-label="4-State Macro Game-Script Regime Stress Tests"
+          aria-label="Game-Script Regime Sensitivity"
           data-testid="regime-stress-cards"
           className="space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="telemetry-kicker flex items-center gap-1.5">
-                <Sliders className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                4-STATE MACRO GAME-SCRIPT STRESS MATRIX
-              </div>
-              <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)]">
-                Common Random Number Regime Sensitivity
-              </h2>
-            </div>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              22% Away Blowout · 34% Neutral · 24% Home Blowout · 20% Shootout
-            </span>
-          </div>
+          <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+            Game-Script Regime Sensitivity
+          </h2>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {simResult.regime_scenarios.map((scenario) => {

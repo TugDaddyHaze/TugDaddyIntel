@@ -809,6 +809,10 @@ export interface WeatherGaugeBadgeProps {
   leagueId?: LeagueId | SportFilter | null;
   /** Optional stadium/venue name for dome/indoor venue detection. */
   venue?: string | null;
+  /** Optional matchup label (e.g. "KC @ DET") to suppress indoor dome home teams. */
+  matchupLabel?: string | null;
+  /** Optional explicit home team abbreviation for dome suppression. */
+  homeTeamAbbr?: string | null;
   /** Standalone 0-100 risk score fallback when full GameWeatherTelemetry is unavailable. */
   riskScore?: number;
   severity?: WeatherSeverity;
@@ -836,6 +840,8 @@ export function WeatherGaugeBadge({
   telemetry,
   leagueId,
   venue,
+  matchupLabel,
+  homeTeamAbbr,
   riskScore: propRiskScore,
   severity: propSeverity,
   compact = false,
@@ -845,11 +851,23 @@ export function WeatherGaugeBadge({
   const [open, setOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
-  if (!isOutdoorWeatherEligible(leagueId, telemetry, venue, propSeverity)) {
+  if (
+    !isOutdoorWeatherEligible(
+      leagueId,
+      telemetry,
+      venue,
+      propSeverity,
+      matchupLabel,
+      homeTeamAbbr
+    )
+  ) {
     return null;
   }
 
   const rawScore = telemetry?.risk_score ?? propRiskScore ?? 0;
+  if (!telemetry && rawScore <= 0) {
+    return null;
+  }
   const clampedScore = Math.max(0, Math.min(100, Math.round(rawScore)));
   const severity: WeatherSeverity =
     telemetry?.severity ??

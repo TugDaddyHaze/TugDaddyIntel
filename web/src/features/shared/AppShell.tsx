@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { m } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import {
   Activity,
   BookOpen,
@@ -11,6 +11,7 @@ import {
   FlaskConical,
   Layers,
   LayoutDashboard,
+  X,
 } from "lucide-react";
 import type { OpsStatusResponse, PortfolioKPIs } from "@contracts/types";
 import {
@@ -20,6 +21,7 @@ import {
   SportSwitcher,
   TeamAuraProvider,
   cn,
+  formatCurrency,
   useSportTheme,
 } from "@/design-system";
 import {
@@ -29,7 +31,14 @@ import {
   subscribeDataMode,
 } from "./api";
 import { OpsDrawer } from "./OpsDrawer";
-import { useTelemetryRefreshToken, useUnitSize } from "./telemetryBus";
+import {
+  BANKROLL_PRESETS,
+  MIN_BANKROLL,
+  MIN_UNIT_DOLLARS,
+  UNIT_DOLLAR_PRESETS,
+  useBankrollConfig,
+  useTelemetryRefreshToken,
+} from "./telemetryBus";
 
 interface NavItem {
   href: string;
@@ -100,17 +109,46 @@ function AppShellInner({ children }: AppShellProps) {
   const pathname = usePathname() || "/";
   const { sport } = useSportTheme();
   const refreshToken = useTelemetryRefreshToken();
-  const { unitDollars, cycleUnitDollars } = useUnitSize();
+  const {
+    bankroll,
+    sizingMode,
+    fixedUnit,
+    unitDollars,
+    setBankroll,
+    setSizingMode,
+    setFixedUnit,
+  } = useBankrollConfig();
 
   const [opsOpen, setOpsOpen] = useState(false);
+  const [unitPopoverOpen, setUnitPopoverOpen] = useState(false);
   const [opsStatus, setOpsStatus] = useState<OpsStatusResponse | null>(null);
   const [kpis, setKpis] = useState<PortfolioKPIs | null>(null);
   const [activeMode, setActiveMode] = useState(() => getActiveDataMode());
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setActiveMode(getActiveDataMode());
     return subscribeDataMode(() => setActiveMode(getActiveDataMode()));
   }, []);
+
+  // Close 1U sizing popover on outside click or Escape
+  useEffect(() => {
+    if (!unitPopoverOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setUnitPopoverOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUnitPopoverOpen(false);
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [unitPopoverOpen]);
 
   const loadHeaderTelemetry = useCallback(async () => {
     const [ccResult, opsResult] = await Promise.allSettled([
@@ -136,6 +174,11 @@ function AppShellInner({ children }: AppShellProps) {
         ? "bg-amber-400"
         : "bg-sky-400";
 
+  const unitLabelFormatted =
+    unitDollars < 10 && !Number.isInteger(unitDollars)
+      ? `$${unitDollars.toFixed(2)}`
+      : `$${Math.round(unitDollars)}`;
+
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-x-clip">
       {/* Living Sport Playing-Surface SVG Blueprint + Scroll-Reactive Team Aura */}
@@ -160,10 +203,10 @@ function AppShellInner({ children }: AppShellProps) {
             <BrandCrest />
             <div className="hidden leading-none sm:block">
               <div className="flex items-baseline gap-0.5">
-                <span className="font-display text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                <span className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--text-primary)]">
                   TUGDADDY
                 </span>
-                <span className="font-display text-xl font-extrabold tracking-tight text-[var(--accent-primary)]">
+                <span className="font-display text-xl font-extrabold uppercase tracking-tight text-[var(--accent-primary)]">
                   INTEL
                 </span>
               </div>
@@ -210,30 +253,187 @@ function AppShellInner({ children }: AppShellProps) {
             })}
           </nav>
 
-          {/* Non-Clipped 5-League Switcher (Single responsive DOM instance, fits cleanly in 1 row at 390px!) */}
+          {/* Non-Clipped 5-League Switcher (Single responsive DOM instance) */}
           <div className="flex min-w-0 flex-1 items-center justify-center lg:flex-none">
-            <SportSwitcher
-              size="responsive"
-              layoutId="header-sport-pill"
-            />
+            <SportSwitcher size="responsive" layoutId="header-sport-pill" />
           </div>
 
-          {/* Right Controls: Quick 1U Unit Selector + Live ROI (xl) + Ops Pulse */}
+          {/* Right Controls: 1U Bankroll Popover + Live ROI (xl) + Ops Pulse */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Quick 1U Unit Size Pill */}
-            <button
-              type="button"
-              onClick={cycleUnitDollars}
-              data-testid="unit-size-pill"
-              aria-label={`Unit size ${unitDollars} dollars. Click to cycle unit size.`}
-              title={`1U = $${unitDollars} (click to cycle $25 / $50 / $100 / $250)`}
-              className="telemetry-focus inline-flex h-7 items-center gap-1 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] font-bold tabular-nums text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] sm:h-8 sm:px-2.5"
-            >
-              <span className="text-[var(--accent-primary)]">1U</span>
-              <span className="hidden xs:inline sm:inline text-[var(--text-secondary)]">
-                ${unitDollars}
-              </span>
-            </button>
+            {/* Interactive 1U Bankroll & Sizing Popover Trigger */}
+            <div ref={popoverRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setUnitPopoverOpen((prev) => !prev)}
+                data-testid="unit-size-pill"
+                aria-expanded={unitPopoverOpen}
+                aria-label={`Configure bankroll (${formatCurrency(bankroll, 0)}) and 1U unit size (${unitLabelFormatted})`}
+                className={cn(
+                  "telemetry-focus inline-flex h-7 items-center gap-1 rounded-[5px] border px-2 font-mono text-[11px] font-bold tabular-nums text-[var(--text-primary)] transition-colors sm:h-8 sm:px-2.5",
+                  unitPopoverOpen
+                    ? "border-[var(--accent-primary)] bg-[var(--bg-elevated)]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]"
+                )}
+              >
+                <span className="text-[var(--accent-primary)]">1U</span>
+                <span className="text-[var(--text-secondary)]">
+                  {unitLabelFormatted}
+                </span>
+              </button>
+
+              <AnimatePresence>
+                {unitPopoverOpen && (
+                  <m.div
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                    transition={{ duration: 0.14 }}
+                    data-testid="unit-sizing-popover"
+                    className="fixed right-2.5 top-[54px] z-50 w-[min(320px,calc(100vw-20px))] rounded-[6px] border-2 border-[var(--border-strong)] bg-[#0B0E16] p-3.5 shadow-2xl sm:absolute sm:right-0 sm:top-10"
+                  >
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
+                        Bankroll &amp; Unit Sizing
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUnitPopoverOpen(false)}
+                        aria-label="Close sizing popover"
+                        className="rounded p-0.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Sizing Mode Toggle: Fixed Dollar Unit vs Auto % */}
+                    <div className="mt-2.5 grid grid-cols-2 gap-1 rounded-[4px] border border-white/10 bg-[#06070A] p-0.5 font-mono text-[10px] font-bold">
+                      <button
+                        type="button"
+                        data-testid="popover-mode-fixed"
+                        onClick={() => setSizingMode("fixed")}
+                        className={cn(
+                          "rounded-[3px] py-1 uppercase transition-colors",
+                          sizingMode === "fixed"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                            : "text-zinc-400 hover:text-white"
+                        )}
+                      >
+                        Fixed Unit
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="popover-mode-auto"
+                        onClick={() => setSizingMode("auto_pct")}
+                        className={cn(
+                          "rounded-[3px] py-1 uppercase transition-colors",
+                          sizingMode === "auto_pct"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                            : "text-zinc-400 hover:text-white"
+                        )}
+                      >
+                        Auto % Bankroll
+                      </button>
+                    </div>
+
+                    {/* Bankroll Quick Pills + Direct Input ($50 min) */}
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex items-center justify-between font-mono text-[10px]">
+                        <span className="uppercase text-zinc-400">Bankroll (min $50)</span>
+                        <label className="inline-flex items-center gap-1 rounded border border-white/15 bg-[#06070A] px-1.5 py-0.5">
+                          <span className="text-zinc-400">$</span>
+                          <input
+                            type="number"
+                            min={MIN_BANKROLL}
+                            max={25000}
+                            step={10}
+                            value={bankroll}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              if (Number.isFinite(v) && v >= MIN_BANKROLL) {
+                                setBankroll(v);
+                              }
+                            }}
+                            aria-label="Bankroll in dollars"
+                            data-testid="popover-bankroll-input"
+                            className="w-16 bg-transparent text-right font-bold text-white outline-none tabular-nums"
+                          />
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-6 gap-1">
+                        {BANKROLL_PRESETS.map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setBankroll(amt)}
+                            className={cn(
+                              "rounded-[3px] border py-1 font-mono text-[10px] font-bold tabular-nums transition-colors",
+                              bankroll === amt
+                                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                                : "border-white/10 bg-[#06070A] text-zinc-300 hover:border-white/30"
+                            )}
+                          >
+                            {amt >= 1000 ? `$${amt / 1000}k` : `$${amt}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Fixed 1U Unit Presets ($5 min) OR Auto % Live Readout */}
+                    {sizingMode === "fixed" ? (
+                      <div className="mt-3 space-y-1.5">
+                        <div className="flex items-center justify-between font-mono text-[10px]">
+                          <span className="uppercase text-zinc-400">1U Size (min $5)</span>
+                          <label className="inline-flex items-center gap-1 rounded border border-white/15 bg-[#06070A] px-1.5 py-0.5">
+                            <span className="text-zinc-400">$</span>
+                            <input
+                              type="number"
+                              min={MIN_UNIT_DOLLARS}
+                              max={bankroll}
+                              step={5}
+                              value={fixedUnit}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                if (Number.isFinite(v) && v >= MIN_UNIT_DOLLARS) {
+                                  setFixedUnit(v);
+                                }
+                              }}
+                              aria-label="Custom 1U unit dollar size"
+                              data-testid="popover-unit-input"
+                              className="w-12 bg-transparent text-right font-bold text-white outline-none tabular-nums"
+                            />
+                          </label>
+                        </div>
+                        <div className="grid grid-cols-5 gap-1">
+                          {UNIT_DOLLAR_PRESETS.map((u) => (
+                            <button
+                              key={u}
+                              type="button"
+                              disabled={u > bankroll}
+                              onClick={() => setFixedUnit(u)}
+                              className={cn(
+                                "rounded-[3px] border py-1 font-mono text-[10px] font-bold tabular-nums transition-colors disabled:opacity-30",
+                                fixedUnit === u
+                                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                                  : "border-white/10 bg-[#06070A] text-zinc-300 hover:border-white/30"
+                              )}
+                            >
+                              ${u}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex items-center justify-between rounded-[4px] border border-white/10 bg-[#06070A] px-2.5 py-2 font-mono text-[11px] tabular-nums">
+                        <span className="text-zinc-400">Auto 1% Unit</span>
+                        <strong className="text-[var(--accent-primary)]">
+                          1u = {formatCurrency(unitDollars, 2)}
+                        </strong>
+                      </div>
+                    )}
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             {/* Compact Realized ROI Link on Wide Desktop */}
             {kpis && (
@@ -261,7 +461,7 @@ function AppShellInner({ children }: AppShellProps) {
               type="button"
               onClick={() => setOpsOpen(true)}
               data-testid="ops-drawer-trigger"
-              aria-label="Open Autonomous Pipeline Status Drawer"
+              aria-label="Open Pipeline Status Drawer"
               className="telemetry-focus inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 font-mono text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-white/30 sm:h-8 sm:px-2.5"
             >
               <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -281,7 +481,7 @@ function AppShellInner({ children }: AppShellProps) {
           </div>
         </div>
 
-        {/* Pinpoint 2px Active League Editorial Rule */}
+        {/* Pinpoint 2px Active League Rule */}
         <div
           aria-hidden="true"
           className="h-[2px] w-full transition-colors duration-300"
@@ -292,57 +492,22 @@ function AppShellInner({ children }: AppShellProps) {
         />
       </header>
 
-      {/* Main Content Canvas (bottom clearance on mobile/tablet for floating dock) */}
+      {/* Main Content Canvas */}
       <main
         id="main-content"
-        className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 pb-28 sm:px-6 sm:py-6 lg:px-8 lg:py-7 lg:pb-12"
+        className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-3 py-3.5 pb-24 sm:px-6 sm:py-5 lg:px-8 lg:py-6 lg:pb-10"
       >
         {children}
       </main>
 
-      {/* Editorial Footer */}
-      <footer className="relative z-10 mt-8 border-t border-[var(--border-hairline)] bg-[#07080B]/90 pb-24 lg:pb-8">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-lg font-extrabold tracking-wide text-[var(--text-primary)]">
-                {BRAND.name}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-primary)]">
-                {BRAND.guardrailSummary}
-              </span>
-            </div>
-            <p className="max-w-xl text-xs text-[var(--text-muted)]">
-              {BRAND.tagline}. Quantitative telemetry and analytical simulations are provided for
-              informational modeling purposes.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-[var(--text-muted)]">
-            <Link href="/deck" className="hover:text-[var(--text-primary)]">
-              Deck
-            </Link>
-            <Link href="/stories" className="hover:text-[var(--text-primary)]">
-              Stories
-            </Link>
-            <Link href="/quant" className="hover:text-[var(--text-primary)]">
-              Quant Lab
-            </Link>
-            <Link href="/portfolio" className="hover:text-[var(--text-primary)]">
-              Portfolio
-            </Link>
-            <button
-              type="button"
-              onClick={() => setOpsOpen(true)}
-              className="text-[var(--accent-primary)] hover:underline"
-            >
-              Ops Telemetry
-            </button>
-          </div>
+      {/* Ultra-Compact Single-Line Disclaimer Footer (Zero repeated nav links or guardrail boilerplate!) */}
+      <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[#07080B]/70 pb-20 lg:pb-3">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-center px-4 py-2.5 text-center font-mono text-[10px] text-[var(--text-muted)]">
+          {BRAND.name} · Quantitative modeling for informational purposes only.
         </div>
       </footer>
 
-      {/* Floating Translucent 5-Tab Mobile/Tablet Bottom Dock (Safe-Area Padded) */}
+      {/* Floating Translucent 5-Tab Mobile/Tablet Bottom Dock */}
       <div
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden"
         data-testid="mobile-floating-dock"

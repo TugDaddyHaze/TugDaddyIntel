@@ -1,10 +1,22 @@
 export { SwipeDeck, type SwipeDeckProps } from "./SwipeDeck";
 
 export {
+  TelemetryFocusStage,
+  FOCUS_LENS_TABS,
+  type TelemetryFocusStageProps,
+  type TelemetryLensId,
+} from "./TelemetryFocusStage";
+
+export {
   NotchedActionTicket,
   type NotchedActionTicketProps,
-  type TelemetryLensId,
 } from "./NotchedActionTicket";
+
+export {
+  EdgeCompass,
+  type EdgeCompassProps,
+  type CompassSignal,
+} from "./EdgeCompass";
 
 export {
   EdgeSignalField,

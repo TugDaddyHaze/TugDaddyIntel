@@ -406,12 +406,10 @@ export function OpsDrawer({
                       />
                       <div>
                         <div className="font-mono text-xs font-semibold text-emerald-300">
-                          Automated via GitHub Actions ($0/mo Static Feed)
+                          Static Snapshot Feed ($0/mo)
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                          Scheduled workflows ingest NFL, NBA, MLB &amp; NHL data, build 70/30
-                          portfolios, validate 100% fact-grounding, and publish static JSON
-                          snapshots with zero server cost.
+                          Snapshots update via GitHub Actions with browser Copula simulation.
                         </p>
                       </div>
                     </div>
@@ -423,7 +421,7 @@ export function OpsDrawer({
                       rel="noopener noreferrer"
                       className="telemetry-focus inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 font-mono text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
                     >
-                      <span>View Workflow Runs</span>
+                      <span>Workflow Runs</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                     <Button
@@ -463,10 +461,7 @@ export function OpsDrawer({
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="telemetry-kicker flex items-center gap-1.5">
                     <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                    PER-LEAGUE WAREHOUSE FRESHNESS
-                  </span>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                    4 LEAGUES
+                    WAREHOUSE FRESHNESS
                   </span>
                 </div>
 

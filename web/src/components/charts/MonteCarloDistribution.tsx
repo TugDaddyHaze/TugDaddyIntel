@@ -13,9 +13,9 @@ import {
   SPORT_META,
   cn,
   formatAmericanOdds,
-  formatCurrency,
   formatGuardrailCap,
   formatPct,
+  formatStakeDollars,
   formatUnits,
 } from "@/design-system";
 import { clamp, useContainerSize } from "./chartUtils";
@@ -24,6 +24,7 @@ export interface MonteCarloDistributionProps {
   result: MonteCarloResult | null;
   loading?: boolean;
   engineLabel?: string;
+  bankroll?: number;
   showLegBreakdown?: boolean;
   className?: string;
 }
@@ -194,6 +195,7 @@ export function MonteCarloDistribution({
   result,
   loading = false,
   engineLabel,
+  bankroll = 100,
   showLegBreakdown = true,
   className,
 }: MonteCarloDistributionProps) {
@@ -715,8 +717,11 @@ export function MonteCarloDistribution({
             <span className="mr-1.5 text-[10px] uppercase text-[var(--text-muted)]">
               SIZE
             </span>
-            <strong className="text-[var(--text-primary)]">
-              {formatCurrency(result.recommended_stake_dollars, 0)} (
+            <strong
+              data-testid="mc-stake-dollars"
+              className="text-[var(--text-primary)]"
+            >
+              {formatStakeDollars(result.recommended_stake_dollars, bankroll)} (
               {formatUnits(result.recommended_units, 2, false)})
             </strong>
           </div>

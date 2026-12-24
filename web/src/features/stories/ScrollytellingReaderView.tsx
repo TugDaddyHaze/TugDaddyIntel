@@ -591,12 +591,7 @@ export function ScrollytellingReaderView() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="font-mono text-xs text-[var(--ticket-ink-muted)]">
-                  Pre-loads {handoffLegs.length} thesis{" "}
-                  {handoffLegs.length === 1 ? "leg" : "legs"} directly into the 25,000-draw
-                  Gaussian Copula simulator.
-                </span>
+              <div className="flex items-center justify-end">
                 <Button
                   variant="primary"
                   size="md"

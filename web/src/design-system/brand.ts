@@ -335,6 +335,33 @@ export function formatCurrency(amount: number, decimals = 0): string {
   }).format(amount);
 }
 
+/**
+ * Format wager stakes and payouts with exact cent precision ($X.XX) whenever
+ * bankroll < $1,000 (or stake < $20) so small Kelly stakes never truncate to $0.
+ */
+export function formatStakeDollars(amount: number, bankroll = 100): string {
+  if (!Number.isFinite(amount)) return "—";
+  const abs = Math.abs(amount);
+  const useCents = bankroll < 1000 || (abs > 0 && abs < 20) || Math.abs(abs - Math.round(abs)) >= 0.005;
+  return formatCurrency(amount, useCents ? 2 : 0);
+}
+
+/** Compute true parlay American odds by compounding decimal odds across all legs. */
+export function computeCombinedAmericanOdds(americanOddsList: readonly number[]): number {
+  if (americanOddsList.length === 0) return -110;
+  if (americanOddsList.length === 1) return Math.round(americanOddsList[0]!);
+  let totalDec = 1.0;
+  for (const odds of americanOddsList) {
+    if (!Number.isFinite(odds) || odds === 0) continue;
+    const dec = odds > 0 ? 1 + odds / 100 : 1 + 100 / Math.abs(odds);
+    totalDec *= Math.max(1.01, dec);
+  }
+  if (totalDec >= 2.0) {
+    return Math.round((totalDec - 1) * 100);
+  }
+  return Math.round(-100 / Math.max(0.01, totalDec - 1));
+}
+
 export function deriveWeatherSeverity(
   riskScore: number,
   roofType?: "dome" | "retractable_closed" | "outdoor"
@@ -345,6 +372,42 @@ export function deriveWeatherSeverity(
   if (riskScore <= 60) return "moderate";
   if (riskScore <= 80) return "high";
   return "severe";
+}
+
+/** NFL teams playing in fixed domes or enclosed roofs — strictly zero WX badges. */
+export const NFL_INDOOR_DOME_TEAMS: ReadonlySet<string> = new Set([
+  "DET",
+  "MIN",
+  "NO",
+  "ATL",
+  "DAL",
+  "IND",
+  "HOU",
+  "ARI",
+  "LAR",
+  "LAC",
+  "LV",
+]);
+
+/** MLB teams with fixed domes or enclosed/climate-controlled roofs. */
+export const MLB_INDOOR_DOME_TEAMS: ReadonlySet<string> = new Set([
+  "TB",
+  "TOR",
+  "TEX",
+  "MIA",
+  "ARI",
+  "HOU",
+  "MIL",
+]);
+
+/** Extract home team abbreviation from matchup labels like "KC @ DET" or "MIN vs GB". */
+export function extractHomeTeamAbbr(matchupLabel?: string | null): string | null {
+  if (!matchupLabel) return null;
+  const atMatch = matchupLabel.match(/@\s*([A-Z]{2,4})\b/i);
+  if (atMatch?.[1]) return atMatch[1].toUpperCase();
+  const vsMatch = matchupLabel.match(/^\s*([A-Z]{2,4})\s+vs\.?/i);
+  if (vsMatch?.[1]) return vsMatch[1].toUpperCase();
+  return null;
 }
 
 const KNOWN_INDOOR_VENUES: readonly string[] = [
@@ -366,6 +429,7 @@ const KNOWN_INDOOR_VENUES: readonly string[] = [
   "loandepot park",
   "chase field",
   "minute maid park",
+  "daikin park",
   "american family field",
   "arena",
   "garden",
@@ -377,15 +441,23 @@ const KNOWN_INDOOR_VENUES: readonly string[] = [
 /**
  * Strictly enforce ZERO indoor weather badges:
  * Always hides weather telemetry for NBA, NHL, domed/closed-roof stadiums,
+ * indoor dome home teams (DET, MIN, NO, ATL, DAL, IND, HOU, ARI, LAR, LAC, LV),
  * or indoor venues — only outdoor NFL and outdoor MLB venues qualify.
  */
 export function isOutdoorWeatherEligible(
   leagueId?: LeagueId | SportFilter | null,
   telemetry?: GameWeatherTelemetry | null,
   venue?: string | null,
-  severity?: WeatherSeverity | null
+  severity?: WeatherSeverity | null,
+  matchupLabel?: string | null,
+  homeTeamAbbr?: string | null
 ): boolean {
   if (leagueId === "nba" || leagueId === "nhl") return false;
+  const resolvedHome = (homeTeamAbbr || extractHomeTeamAbbr(matchupLabel) || "").toUpperCase();
+  if (resolvedHome) {
+    if (leagueId === "nfl" && NFL_INDOOR_DOME_TEAMS.has(resolvedHome)) return false;
+    if (leagueId === "mlb" && MLB_INDOOR_DOME_TEAMS.has(resolvedHome)) return false;
+  }
   if (telemetry) {
     if (
       telemetry.roof_type === "dome" ||
@@ -394,7 +466,10 @@ export function isOutdoorWeatherEligible(
     ) {
       return false;
     }
-    if (telemetry.condition.toLowerCase().includes("dome") || telemetry.condition.toLowerCase().includes("indoor")) {
+    if (
+      telemetry.condition.toLowerCase().includes("dome") ||
+      telemetry.condition.toLowerCase().includes("indoor")
+    ) {
       return false;
     }
   }

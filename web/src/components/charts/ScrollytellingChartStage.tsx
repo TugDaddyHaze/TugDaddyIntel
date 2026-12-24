@@ -33,10 +33,10 @@ export interface ScrollytellingChartStageProps {
 
 const CHART_TYPE_LABELS: Readonly<Record<ChartType, string>> = {
   scatter_quadrant: "QUADRANT SCATTER",
-  rolling_trend: "ROLLING TREND",
+  rolling_trend: "TRAJECTORY SPARK",
   distribution_ridge: "DISTRIBUTION RIDGE",
   correlation_heatmap: "CORRELATION MATRIX",
-  split_bar: "SPLIT COMPARISON",
+  split_bar: "DISTRIBUTION SPLIT",
 };
 
 function isPointHighlighted(
@@ -172,12 +172,17 @@ export function ScrollytellingChartStage({
   const height = compact ? 228 : isNarrow ? 286 : 340;
   const margin =
     directive.chart_type === "split_bar"
-      ? { top: 20, right: 58, bottom: 34, left: isNarrow ? 112 : compact ? 104 : 136 }
+      ? {
+          top: 20,
+          right: isNarrow ? 42 : 58,
+          bottom: 34,
+          left: isNarrow ? Math.min(92, Math.floor(width * 0.34)) : compact ? 104 : 136,
+        }
       : directive.chart_type === "correlation_heatmap"
-        ? { top: 52, right: 16, bottom: 20, left: isNarrow ? 94 : compact ? 86 : 110 }
-        : { top: 28, right: 22, bottom: 42, left: isNarrow ? 46 : 52 };
+        ? { top: 52, right: 16, bottom: 20, left: isNarrow ? 84 : compact ? 86 : 110 }
+        : { top: 28, right: 22, bottom: 42, left: isNarrow ? 44 : 52 };
 
-  const innerWidth = Math.max(150, width - margin.left - margin.right);
+  const innerWidth = Math.max(80, width - margin.left - margin.right);
   const innerHeight = Math.max(120, height - margin.top - margin.bottom);
 
   const highlightSet = useMemo(
@@ -464,14 +469,14 @@ export function ScrollytellingChartStage({
       });
 
       const lineGen = d3Line<ChartDataPoint>()
-        .x((d) => xScale(d.x))
-        .y((d) => yScale(d.y))
+        .x((d) => clamp(xScale(d.x), 0, innerWidth))
+        .y((d) => clamp(yScale(d.y), 0, innerHeight))
         .curve(curveMonotoneX);
 
       const areaGen = d3Area<ChartDataPoint>()
-        .x((d) => xScale(d.x))
+        .x((d) => clamp(xScale(d.x), 0, innerWidth))
         .y0(innerHeight)
-        .y1((d) => yScale(d.y))
+        .y1((d) => clamp(yScale(d.y), 0, innerHeight))
         .curve(curveMonotoneX);
 
       return (
@@ -481,7 +486,7 @@ export function ScrollytellingChartStage({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block w-full max-w-full overflow-visible"
+          className="block w-full max-w-full overflow-hidden"
         >
           <defs>
             <linearGradient
@@ -656,7 +661,7 @@ export function ScrollytellingChartStage({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block w-full max-w-full overflow-visible"
+          className="block w-full max-w-full overflow-hidden"
         >
           <Group left={margin.left} top={margin.top}>
             {directive.reference_line_x !== null &&
@@ -683,13 +688,13 @@ export function ScrollytellingChartStage({
                 .range([baselineY, baselineY - ridgeAmplitude]);
 
               const rArea = d3Area<ChartDataPoint>()
-                .x((d) => xScale(d.x))
+                .x((d) => clamp(xScale(d.x), 0, innerWidth))
                 .y0(baselineY)
                 .y1((d) => localY(Math.max(0, d.y)))
                 .curve(curveMonotoneX);
 
               const rLine = d3Line<ChartDataPoint>()
-                .x((d) => xScale(d.x))
+                .x((d) => clamp(xScale(d.x), 0, innerWidth))
                 .y((d) => localY(Math.max(0, d.y)))
                 .curve(curveMonotoneX);
 
@@ -785,7 +790,7 @@ export function ScrollytellingChartStage({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block w-full max-w-full overflow-visible"
+          className="block w-full max-w-full overflow-hidden"
         >
           <Group left={margin.left} top={margin.top}>
             {cols.map((col, cIdx) => (
@@ -879,7 +884,7 @@ export function ScrollytellingChartStage({
       directive.axis_focus?.y_max
     );
     const xScale = scaleLinear().domain([vMin, vMax]).range([0, innerWidth]);
-    const zeroX = xScale(0);
+    const zeroX = clamp(xScale(0), 0, innerWidth);
 
     return (
       <svg
@@ -888,7 +893,7 @@ export function ScrollytellingChartStage({
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={directive.title}
-        className="block w-full max-w-full overflow-visible"
+        className="block w-full max-w-full overflow-hidden"
       >
         <Group left={margin.left} top={margin.top}>
           {xScale.ticks(4).map((t) => (
@@ -916,8 +921,8 @@ export function ScrollytellingChartStage({
           {directive.reference_line_y !== null &&
             Number.isFinite(directive.reference_line_y) && (
               <line
-                x1={xScale(directive.reference_line_y)}
-                x2={xScale(directive.reference_line_y)}
+                x1={clamp(xScale(directive.reference_line_y), 0, innerWidth)}
+                x2={clamp(xScale(directive.reference_line_y), 0, innerWidth)}
                 y1={0}
                 y2={innerHeight}
                 stroke={accentSecondary}
@@ -929,7 +934,7 @@ export function ScrollytellingChartStage({
           {data.map((pt) => {
             const topY = yBand(pt.label) ?? 0;
             const barH = Math.max(8, yBand.bandwidth());
-            const valX = xScale(pt.y);
+            const valX = clamp(xScale(pt.y), 0, innerWidth);
             const barX = Math.min(zeroX, valX);
             const barW = Math.max(2, Math.abs(valX - zeroX));
             const highlighted = isPointHighlighted(pt, highlightSet);
@@ -937,8 +942,8 @@ export function ScrollytellingChartStage({
             const formattedVal = formatCompactNum(pt.y);
             const pillW = Math.max(28, formattedVal.length * 6.5 + 10);
             const pillH = 16;
-            const pillX =
-              pt.y >= 0 ? valX + 5 : valX - 5 - pillW;
+            const rawPillX = pt.y >= 0 ? valX + 5 : valX - 5 - pillW;
+            const pillX = clamp(rawPillX, 2, innerWidth + margin.right - pillW - 4);
             const pillY = topY + barH / 2 - pillH / 2;
 
             return (
