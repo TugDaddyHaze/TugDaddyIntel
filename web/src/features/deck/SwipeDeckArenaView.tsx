@@ -6,21 +6,19 @@ import { AnimatePresence, m } from "motion/react";
 import {
   Bookmark,
   FlaskConical,
-  Keyboard,
   ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
 import type { SwipeCard, SwipeCardCategory } from "@contracts/types";
 import {
-  Badge,
-  Button,
   SPORT_META,
   SWIPE_CATEGORY_META,
-  TelemetryPanel,
+  TeamMonogramBadge,
   cn,
   formatAmericanOdds,
   formatPct,
+  getTeamPalette,
   useSportTheme,
 } from "@/design-system";
 import { SwipeDeck } from "@/components/charts";
@@ -66,7 +64,7 @@ export function SwipeDeckArenaView() {
       setAllCards(response.cards);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to load Swipe Deck cards."
+        err instanceof Error ? err.message : "Failed to load Intelligence Stacks."
       );
     } finally {
       setLoading(false);
@@ -103,11 +101,11 @@ export function SwipeDeckArenaView() {
 
   if (loading && allCards.length === 0) {
     return (
-      <div className="space-y-6">
-        <TelemetrySkeleton lines={2} heightClass="min-h-[110px]" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="space-y-4">
+        <TelemetrySkeleton lines={1} heightClass="min-h-[64px]" />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <TelemetrySkeleton className="lg:col-span-7" heightClass="min-h-[480px]" lines={5} />
-          <TelemetrySkeleton className="lg:col-span-5" heightClass="min-h-[480px]" lines={5} />
+          <TelemetrySkeleton className="lg:col-span-5" heightClass="min-h-[420px]" lines={4} />
         </div>
       </div>
     );
@@ -116,7 +114,7 @@ export function SwipeDeckArenaView() {
   if (error && allCards.length === 0) {
     return (
       <TelemetryErrorState
-        title="Swipe Deck Feed Unavailable"
+        title="Intelligence Stacks Unavailable"
         message={error}
         onRetry={() => void loadDeck()}
       />
@@ -124,60 +122,52 @@ export function SwipeDeckArenaView() {
   }
 
   return (
-    <div className="space-y-6" data-testid="swipe-deck-arena">
-      {/* Header */}
-      <section className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-5 md:flex-row md:items-end">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="league" league={sport} size="sm">
-              {meta.shortLabel} SWIPE ARENA
-            </Badge>
-            <Badge variant="default" size="xs">
-              {filteredCards.length} FACT-LOCKED CARDS
-            </Badge>
+    <div className="space-y-4" data-testid="swipe-deck-arena">
+      {/* Compact Above-the-Fold Editorial Header (Stack sits immediately visible on 390px!) */}
+      <section className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
+            <span>{meta.shortLabel} INTELLIGENCE STACKS</span>
+            <span className="text-[var(--text-muted)]">·</span>
+            <span className="text-[var(--text-secondary)]">
+              {filteredCards.length} Plays
+            </span>
           </div>
-          <h1 className="mt-2 font-display text-3xl leading-tight text-[var(--text-primary)] sm:text-4xl">
-            Quick Hits Edge Deck
+          <h1 className="mt-0.5 truncate font-display text-2xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-3xl">
+            4-Lens Edge Deck
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-            Swipe right to bookmark high-conviction signals, swipe left to pass, or swipe up / press{" "}
-            <kbd className="rounded border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
-              Enter
-            </kbd>{" "}
-            to launch any card straight into the 25k Gaussian Copula Quant Lab.
-          </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
+        <button
+          type="button"
           onClick={() => setDrawerOpen(true)}
           data-testid="saved-cards-drawer-btn"
-          leftIcon={<Bookmark className="h-3.5 w-3.5 text-[var(--accent-primary)]" />}
+          className="telemetry-focus inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
         >
-          Saved Cards ({savedCards.length})
-        </Button>
+          <Bookmark className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+          <span>Saved ({savedCards.length})</span>
+        </button>
       </section>
 
-      {/* Category Filter Chips */}
+      {/* Single-Row Horizontally Scrollable Category Strip */}
       <div
         role="group"
-        aria-label="Filter swipe cards by category"
-        className="flex flex-wrap items-center gap-2"
+        aria-label="Filter intelligence stacks by category"
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
       >
         <button
           type="button"
           onClick={() => setSelectedCategory(null)}
           data-testid="deck-filter-all"
           className={cn(
-            "telemetry-focus inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium transition-colors",
+            "telemetry-focus inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap",
             selectedCategory === null
-              ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+              ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
               : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           )}
         >
-          <span>ALL CATEGORIES</span>
-          <span className="tabular-nums opacity-75">{allCards.length}</span>
+          <span>All</span>
+          <span className="tabular-nums opacity-80">{allCards.length}</span>
         </button>
 
         {CATEGORY_ORDER.map((category) => {
@@ -191,7 +181,7 @@ export function SwipeDeckArenaView() {
               onClick={() => setSelectedCategory(active ? null : category)}
               data-testid={`deck-filter-${category.toLowerCase()}`}
               className={cn(
-                "telemetry-focus inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium transition-colors",
+                "telemetry-focus inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] font-bold transition-colors whitespace-nowrap",
                 active
                   ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                   : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -209,15 +199,10 @@ export function SwipeDeckArenaView() {
         })}
       </div>
 
-      {/* Main Arena Stage + Live Card Telemetry Inspector */}
+      {/* Main Arena Stage + Deep Play Dossier Sidebar */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Interactive Spring Swipe Stack */}
-        <TelemetryPanel
-          variant="obsidian"
-          padding="lg"
-          accentTopBar
-          className="flex flex-col items-center lg:col-span-7"
-        >
+        {/* Left/Primary: Full-Viewport 4-Lens Intelligence Stack */}
+        <div className="flex flex-col items-center lg:col-span-7">
           <SwipeDeck
             cards={filteredCards}
             savedCardIds={savedCardIds}
@@ -226,72 +211,40 @@ export function SwipeDeckArenaView() {
             onCardChange={(card) => setActiveCard(card)}
             enableKeyboard
           />
+          <p className="mt-2.5 text-center font-mono text-[11px] text-[var(--text-muted)]">
+            Swipe card or tap progress bars to switch lenses · Use Prev / Next to step plays
+          </p>
+        </div>
 
-          {/* Keyboard Navigation Legend */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 border-t border-[var(--border-hairline)] pt-4 font-mono text-[11px] text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1.5">
-              <Keyboard className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-              Shortcuts:
+        {/* Right: Play Dossier & Pre-Loaded Quant Lab Legs */}
+        <aside className="space-y-4 rounded-[6px] border-2 border-[var(--border-strong)] border-t-[4px] border-t-[var(--accent-primary)] bg-[#101218] p-4 shadow-[5px_5px_0_rgba(0,0,0,0.45)] lg:col-span-5">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
+              ACTIVE PLAY DOSSIER
             </span>
-            <span>
-              <kbd className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-primary)]">
-                ←
-              </kbd>{" "}
-              Skip
-            </span>
-            <span>
-              <kbd className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-primary)]">
-                →
-              </kbd>{" "}
-              Save
-            </span>
-            <span>
-              <kbd className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-primary)]">
-                ↑ / Enter
-              </kbd>{" "}
-              Simulate
-            </span>
-            <span>
-              <kbd className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-primary)]">
-                Z
-              </kbd>{" "}
-              Undo
-            </span>
-          </div>
-        </TelemetryPanel>
-
-        {/* Active Card Deep Telemetry & Quant Handoff Preview */}
-        <TelemetryPanel
-          as="aside"
-          variant="obsidian"
-          padding="md"
-          className="space-y-4 lg:col-span-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="telemetry-kicker">ACTIVE CARD TELEMETRY</span>
             {activeCard && (
-              <Badge
-                variant="positive"
-                size="xs"
-                icon={<ShieldCheck className="h-3 w-3" />}
-              >
+              <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                <ShieldCheck className="h-3 w-3" />
                 {formatPct(activeCard.fact_audit.pass_rate, 0)} Grounded
-              </Badge>
+              </span>
             )}
           </div>
 
           {activeCard ? (
             <>
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="league" league={activeCard.league_id} size="xs">
-                    {SPORT_META[activeCard.league_id].shortLabel}
-                  </Badge>
-                  <Badge variant="default" size="xs">
-                    {activeCard.team_abbr} · {activeCard.week_or_slate}
-                  </Badge>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <TeamMonogramBadge
+                    playerName={activeCard.entity_name}
+                    teamAbbr={activeCard.team_abbr}
+                    leagueId={activeCard.league_id}
+                    size="sm"
+                  />
+                  <span className="font-mono text-xs text-[var(--text-secondary)]">
+                    {SPORT_META[activeCard.league_id].shortLabel} · {activeCard.week_or_slate}
+                  </span>
                 </div>
-                <h2 className="font-display text-2xl leading-snug text-[var(--text-primary)]">
+                <h2 className="font-display text-2xl font-extrabold leading-tight text-[var(--text-primary)]">
                   {activeCard.headline}
                 </h2>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -299,184 +252,170 @@ export function SwipeDeckArenaView() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5">
-                  <div className="text-[9px] uppercase text-[var(--text-muted)]">EV EDGE</div>
-                  <div
-                    className={cn(
-                      "mt-0.5 text-sm font-bold",
-                      activeCard.ev_pct >= 0 ? "text-emerald-400" : "text-rose-400"
-                    )}
-                  >
-                    {formatPct(activeCard.ev_pct, 1, true)}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5">
-                  <div className="text-[9px] uppercase text-[var(--text-muted)]">CONFIDENCE</div>
-                  <div className="mt-0.5 text-sm font-bold text-[var(--text-primary)]">
-                    {Math.round(activeCard.confidence_score)}/100
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5">
-                  <div className="text-[9px] uppercase text-[var(--text-muted)]">FACTS AUDIT</div>
-                  <div className="mt-0.5 text-sm font-bold text-emerald-400">
-                    {activeCard.fact_audit.verified_count}/{activeCard.fact_audit.total_numbers_checked}
-                  </div>
-                </div>
-              </div>
-
-              {/* Candidate Quant Handoff Legs */}
+              {/* Pre-Loaded Quant Handoff Legs (Explicitly Listed with Team Spines) */}
               <div className="space-y-2">
-                <div className="telemetry-kicker">
-                  PRE-LOADED QUANT LAB LEGS ({activeCard.quant_handoff.legs.length})
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Quant Lab Handoff Legs ({activeCard.quant_handoff.legs.length})
                 </div>
                 <div className="space-y-1.5">
-                  {activeCard.quant_handoff.legs.map((leg, idx) => (
-                    <div
-                      key={`${leg.entity_id}-${leg.stat_key}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-xs tabular-nums"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-sans text-xs font-semibold text-[var(--text-primary)]">
-                          {leg.entity_name} ({leg.team_abbr})
+                  {activeCard.quant_handoff.legs.map((leg, idx) => {
+                    const legTeam = getTeamPalette(leg.team_abbr, activeCard.league_id);
+                    return (
+                      <div
+                        key={`${leg.entity_id}-${leg.stat_key}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-[4px] border border-[var(--border-hairline)] bg-[#07080B] px-3 py-2 font-mono text-xs tabular-nums"
+                        style={{
+                          borderLeftWidth: "3px",
+                          borderLeftColor: legTeam.primary,
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-sans text-xs font-bold text-[var(--text-primary)]">
+                            {leg.entity_name} ({leg.team_abbr})
+                          </div>
+                          <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                            {leg.side.toUpperCase()} {leg.line} {leg.stat_label} · Proj{" "}
+                            {leg.projected_mean.toFixed(1)}
+                          </div>
                         </div>
-                        <div className="truncate text-[10px] text-[var(--text-muted)]">
-                          {leg.side.toUpperCase()} {leg.line} {leg.stat_label} · Proj{" "}
-                          {leg.projected_mean.toFixed(1)}
-                        </div>
+                        <span className="shrink-0 font-bold text-[var(--accent-primary)]">
+                          {formatAmericanOdds(leg.american_odds)}
+                        </span>
                       </div>
-                      <Badge variant="accent" size="xs">
-                        {formatAmericanOdds(leg.american_odds)}
-                      </Badge>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
+              <button
+                type="button"
                 onClick={() => handleSimulate(activeCard)}
                 data-testid="deck-simulate-cta"
-                leftIcon={<FlaskConical className="h-4 w-4" />}
+                className="telemetry-focus inline-flex w-full items-center justify-center gap-2 rounded-[5px] bg-[var(--accent-primary)] px-4 py-2.5 font-display text-sm font-extrabold uppercase tracking-wider text-[var(--accent-ink)] transition-opacity hover:opacity-90"
               >
-                Simulate in Quant Lab
-              </Button>
+                <FlaskConical className="h-4 w-4" />
+                <span>Simulate in Quant Lab</span>
+              </button>
             </>
           ) : (
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 text-center text-xs text-[var(--text-muted)]">
-              Reset the deck or select another category to inspect active card telemetry.
+            <div className="rounded bg-[#07080B] p-6 text-center text-xs text-[var(--text-muted)]">
+              Select another category or league to inspect active plays.
             </div>
           )}
-        </TelemetryPanel>
+        </aside>
       </div>
 
-      {/* Saved Cards Slide-Over Drawer */}
+      {/* Saved Plays Slide-Over Drawer */}
       <AnimatePresence>
         {drawerOpen && (
           <div
             className="fixed inset-0 z-50 flex justify-end"
             role="dialog"
             aria-modal="true"
-            aria-label="Saved Swipe Cards"
+            aria-label="Saved Plays"
             data-testid="saved-cards-drawer"
           >
             <m.button
               type="button"
-              aria-label="Close saved cards drawer"
+              aria-label="Close saved plays drawer"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             />
             <m.aside
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 360, damping: 36 }}
-              className="telemetry-scrollbar relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-[var(--border-strong)] bg-[#0A0E17] p-5 shadow-2xl"
+              className="telemetry-scrollbar relative z-10 flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-[var(--border-strong)] bg-[#090A0D] p-5 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                 <div>
-                  <h2 className="font-display text-xl text-[var(--text-primary)]">
-                    Saved Signals ({savedCards.length})
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-primary)]">
+                    BOOKMARKED PLAYS
+                  </div>
+                  <h2 className="font-display text-2xl font-extrabold text-[var(--text-primary)]">
+                    Saved Slip Queue ({savedCards.length})
                   </h2>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                    Persisted locally in your browser
-                  </p>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {savedCards.length > 0 && (
-                    <Button variant="ghost" size="xs" onClick={clearSaved}>
-                      Clear
-                    </Button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(false)}
-                    aria-label="Close saved cards"
-                    className="telemetry-focus inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close saved drawer"
+                  className="rounded p-1.5 text-[var(--text-secondary)] hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
               <div className="mt-4 flex-1 space-y-3">
                 {savedCards.length === 0 ? (
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center text-xs text-[var(--text-muted)]">
-                    Swipe right or press Save on any Quick Hit card to bookmark it here.
-                  </div>
+                  <p className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-center text-xs text-[var(--text-muted)]">
+                    Tap Save on any intelligence stack to keep it queued here.
+                  </p>
                 ) : (
                   savedCards.map((card) => (
                     <div
                       key={card.card_id}
-                      className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5"
+                      className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="league" league={card.league_id} size="xs">
-                            {SPORT_META[card.league_id].shortLabel}
-                          </Badge>
-                          <span className="font-mono text-[11px] font-semibold text-emerald-400 tabular-nums">
-                            {formatPct(card.ev_pct, 1, true)} EV
-                          </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <TeamMonogramBadge
+                            playerName={card.entity_name}
+                            teamAbbr={card.team_abbr}
+                            leagueId={card.league_id}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <div className="truncate font-display text-base font-bold text-[var(--text-primary)]">
+                              {card.headline}
+                            </div>
+                            <div className="font-mono text-[11px] text-emerald-400">
+                              {formatPct(card.ev_pct, 1, true)} EV · {card.hero_stat}
+                            </div>
+                          </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeCard(card.card_id)}
-                          aria-label={`Remove ${card.entity_name}`}
-                          className="text-[var(--text-muted)] hover:text-rose-400"
+                          aria-label={`Remove ${card.headline}`}
+                          className="rounded p-1 text-[var(--text-muted)] hover:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="mt-1.5 font-sans text-sm font-semibold text-[var(--text-primary)]">
-                        {card.entity_name} · {card.hero_stat}
-                      </div>
-                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                        {card.headline}
-                      </p>
-                      <div className="mt-3">
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          fullWidth
+
+                      <div className="mt-2.5 flex justify-end">
+                        <button
+                          type="button"
                           onClick={() => {
                             setDrawerOpen(false);
                             handleSimulate(card);
                           }}
-                          leftIcon={<FlaskConical className="h-3 w-3" />}
+                          className="inline-flex items-center gap-1 rounded-[4px] bg-[var(--accent-primary)] px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[var(--accent-ink)]"
                         >
-                          Simulate in Quant Lab
-                        </Button>
+                          <FlaskConical className="h-3 w-3" />
+                          <span>Quant Lab</span>
+                        </button>
                       </div>
                     </div>
                   ))
                 )}
               </div>
+
+              {savedCards.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearSaved}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-[5px] border border-rose-500/40 bg-rose-500/10 py-2 font-mono text-xs font-bold text-rose-300 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Clear Saved Queue
+                </button>
+              )}
             </m.aside>
           </div>
         )}

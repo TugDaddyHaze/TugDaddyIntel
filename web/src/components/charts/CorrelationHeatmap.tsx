@@ -45,19 +45,26 @@ function shortEntityLabel(entity: CorrelationEntity): string {
     lastName = parts[parts.length - 2] ?? lastName;
   }
   const statShort = entity.stat_label
-    .replace(/Earned Runs Allowed/i, "ERA/ER")
+    .replace(/Earned Runs Allowed/i, "ER")
     .replace(/Receiving Yards/i, "RecYd")
     .replace(/Passing Yards/i, "PassYd")
     .replace(/Rushing Yards/i, "RushYd")
     .replace(/Receptions/i, "Rec")
+    .replace(/Goalie Saves/i, "Sv")
+    .replace(/Blocked Shots/i, "Blk")
+    .replace(/Shots on Goal/i, "SOG")
+    .replace(/Pitcher Strikeouts/i, "Ks")
+    .replace(/Strikeouts/i, "Ks")
+    .replace(/Three Pointers Made|3-Pointers Made/i, "3PM")
+    .replace(/Points \+ Rebounds \+ Assists/i, "PRA")
+    .replace(/Hits \+ Runs \+ RBIs/i, "H+R+RBI")
     .replace(/Points/i, "Pts")
     .replace(/Assists/i, "Ast")
     .replace(/Rebounds/i, "Reb")
-    .replace(/Shots on Goal/i, "SOG")
-    .replace(/Total Bases/i, "TB")
-    .replace(/Strikeouts/i, "Ks");
+    .replace(/Goals/i, "G")
+    .replace(/Total Bases/i, "TB");
   const combined = `${lastName} · ${statShort}`;
-  return combined.length > 17 ? `${combined.slice(0, 16)}…` : combined;
+  return combined.length > 18 ? `${combined.slice(0, 17)}…` : combined;
 }
 
 export function CorrelationHeatmap({
@@ -69,7 +76,7 @@ export function CorrelationHeatmap({
   title = "Shrunk PSD Correlation Matrix",
   className,
 }: CorrelationHeatmapProps) {
-  const { ref, width } = useContainerSize<HTMLDivElement>(640, 420);
+  const { ref, containerRef, width } = useContainerSize<HTMLDivElement>(640, 420);
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
 
   const selectedSet = useMemo(
@@ -90,14 +97,14 @@ export function CorrelationHeatmap({
   const n = entities.length;
 
   const isCompact = width < 520;
-  const leftMargin = isCompact ? 104 : 144;
-  const topMargin = isCompact ? 92 : 108;
-  const rightMargin = 24;
+  const leftMargin = isCompact ? 132 : 154;
+  const topMargin = isCompact ? 104 : 114;
+  const rightMargin = 20;
   const bottomMargin = 16;
 
-  const usableWidth = Math.max(200, width - leftMargin - rightMargin);
+  const usableWidth = Math.max(220, width - leftMargin - rightMargin);
   const rawCellSize = n > 0 ? Math.floor(usableWidth / n) : 44;
-  const cellSize = clamp(rawCellSize, isCompact ? 30 : 38, 64);
+  const cellSize = clamp(rawCellSize, isCompact ? 34 : 40, 62);
   const gridSize = cellSize * n;
   const svgWidth = Math.max(width, leftMargin + gridSize + rightMargin);
   const svgHeight = topMargin + gridSize + bottomMargin;
@@ -164,7 +171,7 @@ export function CorrelationHeatmap({
 
     event.preventDefault();
     setHovered({ row: nextRow, col: nextCol });
-    const nextEl = ref.current?.querySelector<SVGRectElement>(
+    const nextEl = containerRef.current?.querySelector<SVGRectElement>(
       `[data-cell="${nextRow}-${nextCol}"]`
     );
     nextEl?.focus();
@@ -278,6 +285,13 @@ export function CorrelationHeatmap({
           )}
         </div>
       </div>
+
+      {/* Subtle scroll hint when wide matrix scrolls horizontally on mobile */}
+      {svgWidth > width + 8 && (
+        <div className="flex items-center justify-end font-mono text-[10px] text-[var(--text-muted)]">
+          <span>Swipe matrix horizontally →</span>
+        </div>
+      )}
 
       {/* Responsive SVG Matrix */}
       <div

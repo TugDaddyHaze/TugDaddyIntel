@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Instrument_Serif,
+  Barlow_Condensed,
   JetBrains_Mono,
   Space_Grotesk,
 } from "next/font/google";
@@ -8,11 +8,10 @@ import { BRAND, SportThemeProvider } from "@/design-system";
 import { AppShell } from "@/features/shared/AppShell";
 import "./globals.css";
 
-const instrumentSerif = Instrument_Serif({
+const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["400"],
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
+  weight: ["600", "700", "800", "900"],
+  variable: "--font-barlow-condensed",
   display: "swap",
 });
 
@@ -32,13 +31,13 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: `${BRAND.name} ${BRAND.version} — ${BRAND.tagline}`,
+    default: `${BRAND.name} — ${BRAND.tagline}`,
     template: `%s · ${BRAND.name}`,
   },
   description: `${BRAND.tagline}. ${BRAND.subtitle}.`,
   applicationName: BRAND.name,
   keywords: [
-    "TugDaddyBets",
+    "TugDaddyIntel",
     "sports analytics",
     "Gaussian copula",
     "correlated parlay simulator",
@@ -48,8 +47,9 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06080D",
+  themeColor: "#090A0D",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -61,7 +61,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-sport="all"
-      className={`${instrumentSerif.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
+      className={`${barlowCondensed.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
     >
       <body className="obsidian-canvas min-h-screen antialiased">
         <SportThemeProvider initialSport="all">

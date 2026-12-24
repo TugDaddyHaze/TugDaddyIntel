@@ -3,14 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
   RotateCcw,
-  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
 import type {
   AtomicPortfolioDistribution,
@@ -24,21 +19,21 @@ import type {
 import {
   BRAND,
   Badge,
-  Button,
-  ConvictionBadge,
   MetricTicker,
   PORTFOLIO_TIER_META,
   SPORT_META,
-  TelemetryPanel,
-  WeatherGaugeBadge,
   cn,
+  computePortfolioGrade,
   formatAmericanOdds,
   formatCurrency,
   formatPct,
   formatUnits,
   useSportTheme,
 } from "@/design-system";
-import { PortfolioPerformanceCharts } from "@/components/charts";
+import {
+  NotchedActionTicket,
+  PortfolioPerformanceCharts,
+} from "@/components/charts";
 import {
   MAX_GAME_EXPOSURE_PCT,
   MAX_LONGSHOT_PCT,
@@ -103,13 +98,11 @@ export function PortfolioStudioView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Interactive Bankroll & Fractional Kelly controls
   const [bankroll, setBankroll] = useState(10000);
   const [kellyFraction, setKellyFraction] = useState(0.25);
   const [userAdjustedKelly, setUserAdjustedKelly] = useState(false);
 
   const [activeTierFilter, setActiveTierFilter] = useState<PortfolioTier | "all">("all");
-  const [expandedEntryIds, setExpandedEntryIds] = useState<Record<string, boolean>>({});
   const [ledgerFilter, setLedgerFilter] = useState<"all" | "won" | "lost" | "push">("all");
 
   const loadPortfolioData = useCallback(async () => {
@@ -141,11 +134,7 @@ export function PortfolioStudioView() {
     void loadPortfolioData();
   }, [loadPortfolioData, refreshToken]);
 
-  const portfolios = useMemo(
-    () => currentData?.portfolios ?? [],
-    [currentData]
-  );
-
+  const portfolios = useMemo(() => currentData?.portfolios ?? [], [currentData]);
   const allEntries = useMemo(() => getAllEntries(portfolios), [portfolios]);
 
   const defaultBankroll = currentData?.kpis.bankroll_reference ?? 10000;
@@ -204,7 +193,7 @@ export function PortfolioStudioView() {
     });
   }, [allEntries, isCustomKelly, kellyFraction]);
 
-  // Live Atomic Portfolio Distribution (uses server/static snapshot by default, or recomputes locally on custom Kelly)
+  // Exact 2^M Atomic Portfolio Distribution
   const atomicDistribution = useMemo<AtomicPortfolioDistribution | null>(() => {
     if (allEntries.length === 0) return null;
     if (!isCustomKelly && portfolios.length === 1 && portfolios[0]?.atomic_distribution) {
@@ -233,6 +222,28 @@ export function PortfolioStudioView() {
       .sort((a, b) => b.pct - a.pct);
   }, [allEntries, liveAllocation]);
 
+  // 70/30 Allocation Tier Split Ratios
+  const tierSplit = useMemo(() => {
+    const sums: Record<PortfolioTier, number> = {
+      core_single: 0,
+      correlated_parlay: 0,
+      asymmetric_longshot: 0,
+    };
+    for (const entry of allEntries) {
+      const pct = liveAllocation?.stakesPct[entry.entry_id] ?? entry.recommended_stake_pct;
+      sums[entry.tier] += pct;
+    }
+    const total = Math.max(0.01, sums.core_single + sums.correlated_parlay + sums.asymmetric_longshot);
+    return {
+      coreShare: (sums.core_single / total) * 100,
+      parlayShare: (sums.correlated_parlay / total) * 100,
+      longshotShare: (sums.asymmetric_longshot / total) * 100,
+      corePct: sums.core_single,
+      parlayPct: sums.correlated_parlay,
+      longshotPct: sums.asymmetric_longshot,
+    };
+  }, [allEntries, liveAllocation]);
+
   const filteredLedger = useMemo<SettledPickRecord[]>(() => {
     const ledger = perfData?.settled_ledger ?? [];
     if (ledgerFilter === "all") return ledger;
@@ -243,10 +254,6 @@ export function PortfolioStudioView() {
     }
     return ledger.filter((r) => r.settlement_status === ledgerFilter);
   }, [ledgerFilter, perfData]);
-
-  const toggleExpandEntry = (entryId: string) => {
-    setExpandedEntryIds((prev) => ({ ...prev, [entryId]: !prev[entryId] }));
-  };
 
   const handleSimulateEntry = (entry: PortfolioEntry) => {
     router.push(buildQuantHandoffUrl(entry.quant_handoff));
@@ -288,60 +295,100 @@ export function PortfolioStudioView() {
     liveAllocation?.totalAllocatedPct ?? kpis.active_exposure_pct;
   const totalAllocatedDollars = bankroll * (totalAllocatedPct / 100);
   const slateFillPct = Math.min(100, (totalAllocatedPct / MAX_SLATE_EXPOSURE_PCT) * 100);
+  const unitDollars = Math.max(10, bankroll * 0.01);
+
+  const avgExpectedEv =
+    portfolios.length > 0
+      ? portfolios.reduce((sum, p) => sum + p.expected_portfolio_ev_pct, 0) /
+        portfolios.length
+      : 6.4;
+
+  const gradeResult = computePortfolioGrade({
+    expectedEvPct: avgExpectedEv,
+    brierScore: perfData?.kpis.brier_score ?? kpis.brier_score,
+    avgClvPct: perfData?.kpis.avg_clv_pct ?? kpis.avg_clv_pct,
+    exposurePct: totalAllocatedPct,
+    maxCapPct: MAX_SLATE_EXPOSURE_PCT,
+  });
 
   const tierListToRender: readonly PortfolioTier[] =
     activeTierFilter === "all" ? TIER_ORDER : [activeTierFilter];
 
   return (
     <div className="space-y-7" data-testid="portfolio-studio-view">
-      {/* Studio Masthead */}
-      <section className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-5 lg:flex-row lg:items-end">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="league" league={sport} size="sm">
-              {meta.shortLabel} PORTFOLIO STUDIO
-            </Badge>
-            <Badge variant="positive" size="xs" icon={<ShieldCheck className="h-3 w-3" />}>
-              {BRAND.guardrailSummary}
-            </Badge>
-            <Badge variant="default" size="xs">
-              CAPS: 3% SINGLE · 5% GAME · 18% SLATE
-            </Badge>
+      {/* Direction B Portfolio Masthead with Bold Letter Grade Stamp (A+/B+) */}
+      <section className="flex flex-col justify-between gap-4 border-b-2 border-[var(--border-strong)] pb-5 lg:flex-row lg:items-end">
+        <div className="flex items-start gap-4">
+          {/* Bold v2.0.0 Portfolio Quant Rating Letter Grade Seal */}
+          <div
+            data-testid="portfolio-letter-grade"
+            className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-[6px] border-2 bg-[#07080B] shadow-[4px_4px_0_rgba(0,0,0,0.45)]"
+            style={{ borderColor: gradeResult.color }}
+          >
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-zinc-400">
+              GRADE
+            </span>
+            <span
+              className="font-display text-4xl font-black leading-none"
+              style={{ color: gradeResult.color }}
+            >
+              {gradeResult.grade}
+            </span>
+            <span className="font-mono text-[9px] font-bold tabular-nums text-zinc-300">
+              {gradeResult.score}/100
+            </span>
           </div>
-          <h1 className="mt-2 font-display text-3xl leading-tight text-[var(--text-primary)] sm:text-4xl">
-            Weekly 70/30 High-Floor Portfolio
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-            Three-tier correlated bankroll construction combining Core Alpha Singles,
-            Max-1/Player Correlated Game-Script Parlays, and capped Asymmetric Longshots with
-            Exact 2^M Atomic Payoff Convolution.
-          </p>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider">
+              <span
+                className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
+                style={{
+                  backgroundColor: "var(--accent-primary)",
+                  color: "var(--accent-ink)",
+                }}
+              >
+                {meta.shortLabel} PORTFOLIO STUDIO
+              </span>
+              <span className="inline-flex items-center gap-1 text-emerald-400">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {BRAND.guardrailSummary}
+              </span>
+            </div>
+            <h1 className="mt-1.5 font-display text-3xl font-extrabold leading-[0.95] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+              70/30 High-Floor Portfolio
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
+              {gradeResult.label} · Core Alpha Singles, Max-1/Player Correlated Game-Script
+              Parlays, and capped Asymmetric Longshots with Exact 2^M Atomic Convolution.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2">
-            <div className="text-[9px] uppercase text-[var(--text-muted)]">SLATE EXPOSURE</div>
-            <div className="font-bold text-[var(--accent-primary)]">
+          <div className="rounded-[5px] border border-[var(--border-strong)] bg-[#101218] px-3.5 py-2">
+            <div className="text-[9px] font-bold uppercase text-[var(--text-muted)]">
+              SLATE EXPOSURE
+            </div>
+            <div className="text-sm font-extrabold text-[var(--accent-primary)]">
               {totalAllocatedPct.toFixed(2)}% / {MAX_SLATE_EXPOSURE_PCT.toFixed(0)}%
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2">
-            <div className="text-[9px] uppercase text-[var(--text-muted)]">STAKED CAPITAL</div>
-            <div className="font-bold text-[var(--text-primary)]">
+          <div className="rounded-[5px] border border-[var(--border-strong)] bg-[#101218] px-3.5 py-2">
+            <div className="text-[9px] font-bold uppercase text-[var(--text-muted)]">
+              STAKED CAPITAL
+            </div>
+            <div className="text-sm font-extrabold text-[var(--text-primary)]">
               {formatCurrency(totalAllocatedDollars, 0)}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Interactive Bankroll & Fractional Kelly Control Studio */}
-      <TelemetryPanel
-        as="section"
-        variant="elevated"
-        padding="md"
-        accentTopBar
+      {/* 70/30 Allocation Bar + Interactive Risk-Budget Sculptor */}
+      <section
         data-testid="portfolio-kelly-controls"
-        className="space-y-4"
+        className="space-y-4 rounded-[6px] border-2 border-[var(--border-strong)] border-t-[5px] border-t-[var(--accent-primary)] bg-[#101218] p-4 shadow-[6px_6px_0_rgba(0,0,0,0.45)] sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -349,33 +396,86 @@ export function PortfolioStudioView() {
               className="h-4 w-4 text-[var(--accent-primary)]"
               aria-hidden="true"
             />
-            <h2 className="font-display text-xl text-[var(--text-primary)]">
-              Live Bankroll &amp; Fractional Kelly Sizing
+            <h2 className="font-display text-2xl font-extrabold leading-none text-[var(--text-primary)]">
+              70/30 Risk-Budget Sculptor
             </h2>
             {isCustomKelly && (
               <Badge variant="accent" size="xs">
-                LIVE RECALCULATED
+                Live Recalculated
               </Badge>
             )}
           </div>
           {(userAdjustedKelly || bankroll !== defaultBankroll) && (
-            <Button
-              variant="ghost"
-              size="xs"
+            <button
+              type="button"
               onClick={handleResetControls}
-              leftIcon={<RotateCcw className="h-3 w-3" />}
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[#07080B] px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--text-secondary)] hover:text-white"
             >
+              <RotateCcw className="h-3 w-3" />
               Reset Defaults
-            </Button>
+            </button>
           )}
         </div>
 
+        {/* Visual 70/30 Tier Allocation Bar */}
+        <div
+          data-testid="allocation-70-30-bar"
+          className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+            <span className="font-bold uppercase tracking-wider text-zinc-300">
+              Tier Allocation Split (Target: 70% Floor · 22% Parlays · 8% Tail)
+            </span>
+            <span className="font-bold text-emerald-400">
+              Expected Portfolio EV {formatPct(avgExpectedEv, 1, true)}
+            </span>
+          </div>
+
+          <div className="flex h-3 w-full overflow-hidden rounded-[3px] bg-white/10">
+            <div
+              className="h-full bg-emerald-500 transition-all duration-300"
+              style={{ width: `${tierSplit.coreShare.toFixed(1)}%` }}
+              title={`Core Singles: ${tierSplit.coreShare.toFixed(1)}%`}
+            />
+            <div
+              className="h-full bg-amber-400 transition-all duration-300"
+              style={{ width: `${tierSplit.parlayShare.toFixed(1)}%` }}
+              title={`Correlated Parlays: ${tierSplit.parlayShare.toFixed(1)}%`}
+            />
+            <div
+              className="h-full bg-orange-500 transition-all duration-300"
+              style={{ width: `${tierSplit.longshotShare.toFixed(1)}%` }}
+              title={`Asymmetric Longshots: ${tierSplit.longshotShare.toFixed(1)}%`}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] tabular-nums text-zinc-300">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+              Core Floor: <strong className="text-white">{tierSplit.coreShare.toFixed(0)}%</strong>{" "}
+              ({tierSplit.corePct.toFixed(1)}% cap)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
+              Correlated Parlays:{" "}
+              <strong className="text-white">{tierSplit.parlayShare.toFixed(0)}%</strong> (
+              {tierSplit.parlayPct.toFixed(1)}% cap)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-orange-500" />
+              Tail Longshots:{" "}
+              <strong className="text-white">{tierSplit.longshotShare.toFixed(0)}%</strong> (
+              {tierSplit.longshotPct.toFixed(1)}% cap)
+            </span>
+          </div>
+        </div>
+
+        {/* Interactive Bankroll / Kelly / Slate Cap Sliders */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-          {/* Bankroll Slider */}
-          <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 md:col-span-4">
+          <div className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-4">
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-[var(--text-muted)]">BANKROLL</span>
-              <span className="font-bold tabular-nums text-[var(--text-primary)]">
+              <span className="text-zinc-400">BANKROLL</span>
+              <span className="font-extrabold tabular-nums text-white">
                 {formatCurrency(bankroll, 0)}
               </span>
             </div>
@@ -393,18 +493,17 @@ export function PortfolioStudioView() {
               data-testid="portfolio-bankroll-slider"
               className="w-full accent-[var(--accent-primary)]"
             />
-            <div className="flex justify-between font-mono text-[10px] text-[var(--text-muted)]">
+            <div className="flex justify-between font-mono text-[10px] text-zinc-500">
               <span>$1,000</span>
-              <span>1u = {formatCurrency(bankroll * 0.01, 0)}</span>
+              <span>1u = {formatCurrency(unitDollars, 0)}</span>
               <span>$100,000</span>
             </div>
           </div>
 
-          {/* Fractional Kelly Multiplier */}
-          <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 md:col-span-4">
+          <div className="space-y-2 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-4">
             <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-[var(--text-muted)]">KELLY MULTIPLIER</span>
-              <span className="font-bold tabular-nums text-[var(--accent-primary)]">
+              <span className="text-zinc-400">KELLY MULTIPLIER</span>
+              <span className="font-extrabold tabular-nums text-[var(--accent-primary)]">
                 {kellyFraction.toFixed(2)}x Kelly
               </span>
             </div>
@@ -432,10 +531,10 @@ export function PortfolioStudioView() {
                     setUserAdjustedKelly(true);
                   }}
                   className={cn(
-                    "rounded px-2 py-0.5 font-mono text-[10px] transition-colors",
+                    "rounded-[3px] px-2 py-0.5 font-mono text-[10px] font-bold transition-colors",
                     Math.abs(kellyFraction - preset) < 0.005
-                      ? "bg-[var(--accent-primary)] font-semibold text-[#06080D]"
-                      : "bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                      : "bg-white/10 text-zinc-300 hover:text-white"
                   )}
                 >
                   {preset.toFixed(2)}x
@@ -444,23 +543,19 @@ export function PortfolioStudioView() {
             </div>
           </div>
 
-          {/* Slate & Per-Game Cap Guardrail Meter */}
-          <div className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5 md:col-span-4">
+          <div className="space-y-2.5 rounded-[4px] border border-white/10 bg-[#06070A] p-3.5 md:col-span-4">
             <div className="flex items-center justify-between font-mono text-xs tabular-nums">
-              <span className="text-[var(--text-muted)]">18% SLATE CAP</span>
-              <span className="font-bold text-[var(--text-primary)]">
+              <span className="text-zinc-400">18% SLATE CAP</span>
+              <span className="font-extrabold text-white">
                 {totalAllocatedPct.toFixed(2)}%
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full"
+                className="h-full rounded-full transition-all duration-300"
                 style={{
                   width: `${slateFillPct}%`,
-                  background:
-                    slateFillPct > 90
-                      ? "#F59E0B"
-                      : "linear-gradient(90deg, var(--accent-primary), var(--accent-secondary))",
+                  backgroundColor: slateFillPct > 90 ? "#F59E0B" : "#10B981",
                 }}
               />
             </div>
@@ -469,10 +564,10 @@ export function PortfolioStudioView() {
                 <span
                   key={g.gameId}
                   className={cn(
-                    "rounded border px-1.5 py-0.5 font-mono text-[9px] tabular-nums",
+                    "rounded-[3px] border px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                     g.pct >= MAX_GAME_EXPOSURE_PCT - 0.05
-                      ? "border-amber-500/40 bg-amber-500/12 text-amber-300"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      ? "border-amber-500/45 bg-amber-500/15 text-amber-300"
+                      : "border-white/10 bg-white/5 text-zinc-300"
                   )}
                 >
                   {g.label}: {g.pct.toFixed(1)}%/5%
@@ -481,14 +576,14 @@ export function PortfolioStudioView() {
             </div>
           </div>
         </div>
-      </TelemetryPanel>
+      </section>
 
-      {/* Tier Filter Bar */}
+      {/* Tier Filter Tabs + Inline Realized Telemetry */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Filter portfolio by risk tier"
-          className="flex flex-wrap items-center gap-2"
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
         >
           <button
             type="button"
@@ -496,13 +591,13 @@ export function PortfolioStudioView() {
             aria-selected={activeTierFilter === "all"}
             onClick={() => setActiveTierFilter("all")}
             className={cn(
-              "telemetry-focus rounded-full border px-3 py-1.5 font-mono text-xs font-medium transition-colors",
+              "telemetry-focus shrink-0 rounded-[4px] border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap",
               activeTierFilter === "all"
-                ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
                 : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
             )}
           >
-            ALL TIERS ({allEntries.length})
+            All Tiers ({allEntries.length})
           </button>
           {TIER_ORDER.map((tier) => {
             const tMeta = PORTFOLIO_TIER_META[tier];
@@ -517,7 +612,7 @@ export function PortfolioStudioView() {
                 onClick={() => setActiveTierFilter(tier)}
                 data-testid={`portfolio-tier-tab-${tier}`}
                 className={cn(
-                  "telemetry-focus inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium transition-colors",
+                  "telemetry-focus inline-flex shrink-0 items-center gap-1.5 rounded-[4px] border px-3 py-1.5 font-mono text-xs font-bold transition-colors whitespace-nowrap",
                   active
                     ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                     : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
@@ -559,13 +654,16 @@ export function PortfolioStudioView() {
             />
           </span>
           <span>
-            Brier: <strong className="text-[var(--text-primary)]">{kpis.brier_score.toFixed(3)}</strong>
+            Brier:{" "}
+            <strong className="text-[var(--text-primary)]">
+              {kpis.brier_score.toFixed(3)}
+            </strong>
           </span>
         </div>
       </div>
 
-      {/* 3-Tier Portfolio Sections */}
-      <div className="space-y-6">
+      {/* 3-Tier Direction B Notched Action Slips (Explicit Legs · Zero Raw Enums · Zero Indoor Weather) */}
+      <div className="space-y-8">
         {tierListToRender.map((tier) => {
           const tMeta = PORTFOLIO_TIER_META[tier];
           const entries = getEntriesByTier(portfolios, tier);
@@ -579,35 +677,34 @@ export function PortfolioStudioView() {
               key={tier}
               aria-label={tMeta.label}
               data-testid={`portfolio-section-${tier}`}
-              className="space-y-3"
+              className="space-y-4"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="h-3 w-1 rounded-full"
+                    className="h-5 w-1.5 rounded-sm"
                     style={{ backgroundColor: tMeta.color }}
                   />
-                  <h2 className="font-display text-2xl text-[var(--text-primary)]">
+                  <h2 className="font-display text-2xl font-extrabold leading-none text-[var(--text-primary)] sm:text-3xl">
                     {tMeta.label}
                   </h2>
-                  <Badge variant="default" size="xs">
+                  <span className="rounded-[3px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--text-secondary)]">
                     {tMeta.targetWeightLabel}
-                  </Badge>
+                  </span>
                   {tier === "correlated_parlay" && (
-                    <Badge
-                      variant="accent"
-                      size="xs"
-                      icon={<ShieldCheck className="h-3 w-3" />}
+                    <span
                       data-testid="max-one-player-badge"
+                      className="inline-flex items-center gap-1 rounded-[3px] border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300"
                     >
-                      MAX 1 PARLAY / PLAYER
-                    </Badge>
+                      <ShieldCheck className="h-3 w-3" />
+                      Max 1 Parlay / Player
+                    </span>
                   )}
                   {tier === "asymmetric_longshot" && (
-                    <Badge variant="warning" size="xs">
-                      HARD CAP ≤ 0.75%
-                    </Badge>
+                    <span className="rounded-[3px] border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-amber-300">
+                      Hard Cap ≤ 0.75%
+                    </span>
                   )}
                 </div>
 
@@ -616,281 +713,38 @@ export function PortfolioStudioView() {
                   <strong className="text-[var(--text-primary)]">
                     {formatUnits(tierUnits, 2, false)}
                   </strong>{" "}
-                  ({formatCurrency(bankroll * (tierUnits / 100), 0)})
+                  ({formatCurrency(tierUnits * unitDollars, 0)})
                 </span>
               </div>
 
               {entries.length === 0 ? (
-                <TelemetryPanel variant="obsidian" padding="sm">
-                  <p className="text-center font-mono text-xs text-[var(--text-muted)]">
-                    No active {tMeta.label.toLowerCase()} in this league filter.
-                  </p>
-                </TelemetryPanel>
+                <div className="rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-center font-mono text-xs text-[var(--text-muted)]">
+                  No active {tMeta.label.toLowerCase()} in this league filter.
+                </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                   {entries.map((entry) => {
                     const stakePct =
                       liveAllocation?.stakesPct[entry.entry_id] ??
                       entry.recommended_stake_pct;
                     const stakeUnits =
                       liveAllocation?.units[entry.entry_id] ?? entry.recommended_units;
-                    const stakeDollars = bankroll * (stakePct / 100);
                     const caps =
                       liveAllocation?.capsApplied[entry.entry_id] ??
                       entry.guardrail_caps_applied;
-                    const isExpanded = Boolean(expandedEntryIds[entry.entry_id]);
 
                     return (
-                      <TelemetryPanel
+                      <NotchedActionTicket
                         key={entry.entry_id}
-                        as="article"
-                        variant="obsidian"
-                        padding="md"
-                        className="flex flex-col justify-between gap-3.5"
-                      >
-                        <div className="space-y-2.5">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0 space-y-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Badge variant="league" league={entry.league_id} size="xs">
-                                  {SPORT_META[entry.league_id].shortLabel}
-                                </Badge>
-                                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                                  {entry.matchup_label}
-                                </span>
-                                <Badge variant="default" size="xs">
-                                  {entry.legs.length}{" "}
-                                  {entry.legs.length === 1 ? "LEG" : "LEGS"}
-                                </Badge>
-                              </div>
-                              <h3 className="font-sans text-sm font-semibold leading-snug text-[var(--text-primary)]">
-                                {entry.title}
-                              </h3>
-                            </div>
-
-                            <WeatherGaugeBadge
-                              riskScore={entry.weather_risk_score}
-                              compact
-                            />
-                          </div>
-
-                          <ConvictionBadge
-                            score={entry.conviction_score}
-                            tier={entry.conviction_tier}
-                            guardrailBadge={entry.guardrail_badge}
-                            showGuardrail
-                            size="sm"
-                          />
-
-                          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                            {entry.rationale}
-                          </p>
-                        </div>
-
-                        {/* Quantitative Metrics Strip */}
-                        <div className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 font-mono text-xs tabular-nums sm:grid-cols-5">
-                          <div>
-                            <div className="text-[9px] text-[var(--text-muted)]">ODDS</div>
-                            <div className="font-bold text-[var(--text-primary)]">
-                              {formatAmericanOdds(entry.entry_american_odds)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[9px] text-[var(--text-muted)]">EV (ADJ)</div>
-                            <div
-                              className={cn(
-                                "font-bold",
-                                entry.ev_pct >= 0 ? "text-emerald-400" : "text-rose-400"
-                              )}
-                            >
-                              {formatPct(entry.ev_pct, 1, true)}
-                            </div>
-                            <div className="text-[9px] text-[var(--text-muted)]">
-                              raw {formatPct(entry.ev_raw_pct, 1, true)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[9px] text-[var(--text-muted)]">PROB</div>
-                            <div className="font-semibold text-[var(--text-primary)]">
-                              {formatPct(entry.correlated_prob * 100, 1)}
-                            </div>
-                            <div className="text-[9px] text-[var(--text-muted)]">
-                              ind {formatPct(entry.independent_prob * 100, 1)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[9px] text-[var(--text-muted)]">LIFT</div>
-                            <div
-                              className={cn(
-                                "font-semibold",
-                                entry.correlation_lift_pct >= 0
-                                  ? "text-emerald-400"
-                                  : "text-[var(--text-secondary)]"
-                              )}
-                            >
-                              {formatPct(entry.correlation_lift_pct, 1, true)}
-                            </div>
-                          </div>
-                          <div className="col-span-2 sm:col-span-1">
-                            <div className="text-[9px] text-[var(--text-muted)]">STAKE</div>
-                            <div className="font-bold text-[var(--accent-primary)]">
-                              {formatUnits(stakeUnits, 2, false)}
-                            </div>
-                            <div className="text-[9px] text-[var(--text-secondary)]">
-                              {formatCurrency(stakeDollars, 0)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {caps.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {caps.map((cap) => (
-                              <Badge
-                                key={cap}
-                                variant="warning"
-                                size="xs"
-                                icon={<ShieldAlert className="h-3 w-3" />}
-                              >
-                                {cap}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Expandable Legs, Multi-Book Shopping & Script Regimes */}
-                        {isExpanded && (
-                          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
-                            <div className="space-y-2">
-                              <div className="telemetry-kicker">
-                                CAUSAL LEG CALIBRATION &amp; MULTI-BOOK SHOPPING
-                              </div>
-                              {entry.legs.map((leg) => (
-                                <div
-                                  key={leg.leg_id}
-                                  className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 font-mono text-[11px] tabular-nums"
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="font-sans text-xs font-semibold text-[var(--text-primary)]">
-                                      {leg.entity_name} ({leg.team_abbr}) ·{" "}
-                                      {leg.side.toUpperCase()} {leg.line} {leg.stat_label}
-                                    </span>
-                                    <div className="flex items-center gap-1.5">
-                                      <Badge
-                                        variant={
-                                          leg.roster_status === "ACTIVE_VERIFIED"
-                                            ? "positive"
-                                            : leg.roster_status === "QUESTIONABLE"
-                                              ? "warning"
-                                              : "negative"
-                                        }
-                                        size="xs"
-                                      >
-                                        {leg.roster_status}
-                                      </Badge>
-                                      <span className="font-semibold text-[var(--text-primary)]">
-                                        {formatAmericanOdds(leg.odds_american)}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-[var(--text-secondary)]">
-                                    <span>Raw {(leg.model_prob_raw * 100).toFixed(1)}%</span>
-                                    <span>Surv {(leg.model_prob_surv * 100).toFixed(1)}%</span>
-                                    <span className="text-[var(--text-primary)]">
-                                      Adj {(leg.model_prob * 100).toFixed(1)}%
-                                    </span>
-                                    <span>NoVig {(leg.power_devig_prob * 100).toFixed(1)}%</span>
-                                    <span>Vig {leg.vig_hold_pct.toFixed(1)}%</span>
-                                  </div>
-
-                                  {leg.multi_book && (
-                                    <div className="border-t border-[var(--border-subtle)] pt-1.5 text-[10px]">
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        {leg.multi_book.quotes.map((q) => (
-                                          <span
-                                            key={q.book}
-                                            className={cn(
-                                              "rounded px-1.5 py-0.5",
-                                              q.is_best_price
-                                                ? "border border-emerald-500/35 bg-emerald-500/12 font-semibold text-emerald-300"
-                                                : "bg-[var(--bg-surface)] text-[var(--text-muted)]"
-                                            )}
-                                          >
-                                            {q.book_label}: {q.line} ({formatAmericanOdds(q.odds_american)})
-                                          </span>
-                                        ))}
-                                      </div>
-                                      {leg.multi_book.has_middle_window && (
-                                        <div className="mt-1 inline-flex items-center gap-1 text-amber-300">
-                                          <Sparkles className="h-3 w-3" />
-                                          <span>{leg.multi_book.middle_summary}</span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-
-                            {entry.script_scenarios.length > 0 && (
-                              <div className="space-y-1.5">
-                                <div className="telemetry-kicker">4-STATE GAME-SCRIPT EV</div>
-                                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                                  {entry.script_scenarios
-                                    .filter((s) => s.regime !== "baseline")
-                                    .map((s) => (
-                                      <div
-                                        key={s.regime}
-                                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-1.5 font-mono text-[10px] tabular-nums"
-                                      >
-                                        <div className="truncate text-[var(--text-muted)]">
-                                          {s.label} ({s.prior_weight_pct.toFixed(0)}%)
-                                        </div>
-                                        <div
-                                          className={cn(
-                                            "font-bold",
-                                            s.ev_pct >= 0 ? "text-emerald-400" : "text-rose-400"
-                                          )}
-                                        >
-                                          {formatPct(s.ev_pct, 1, true)} EV
-                                        </div>
-                                      </div>
-                                    ))}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Card Action Footer */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleExpandEntry(entry.entry_id)}
-                            className="telemetry-focus inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                          >
-                            {isExpanded ? (
-                              <>
-                                <span>Hide Breakdown</span>
-                                <ChevronUp className="h-3.5 w-3.5" />
-                              </>
-                            ) : (
-                              <>
-                                <span>Legs, Books &amp; Regimes</span>
-                                <ChevronDown className="h-3.5 w-3.5" />
-                              </>
-                            )}
-                          </button>
-
-                          <Button
-                            variant="subtle"
-                            size="xs"
-                            onClick={() => handleSimulateEntry(entry)}
-                            leftIcon={<FlaskConical className="h-3 w-3" />}
-                          >
-                            Simulate in Quant Lab
-                          </Button>
-                        </div>
-                      </TelemetryPanel>
+                        entry={{
+                          ...entry,
+                          guardrail_caps_applied: caps,
+                        }}
+                        stakePctOverride={stakePct}
+                        stakeUnitsOverride={stakeUnits}
+                        unitDollars={unitDollars}
+                        onSimulate={handleSimulateEntry}
+                      />
                     );
                   })}
                 </div>
@@ -900,11 +754,14 @@ export function PortfolioStudioView() {
         })}
       </div>
 
-      {/* Atomic Distribution + Equity Curve + CLV + Brier Calibration Suite */}
-      <section aria-label="Portfolio Performance and Atomic Payoff Charts" className="space-y-4">
-        <div>
+      {/* Exact 2^M Atomic Distribution + Equity Curve + CLV + Brier Calibration Suite */}
+      <section
+        aria-label="Portfolio Performance and Atomic Payoff Charts"
+        className="space-y-4"
+      >
+        <div className="border-b border-[var(--border-hairline)] pb-2">
           <div className="telemetry-kicker">QUANTITATIVE PERFORMANCE &amp; RISK TELEMETRY</div>
-          <h2 className="mt-0.5 font-display text-2xl text-[var(--text-primary)]">
+          <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
             Exact 2^M Atomic Convolution &amp; Historical Calibration
           </h2>
         </div>
@@ -919,18 +776,18 @@ export function PortfolioStudioView() {
         />
       </section>
 
-      {/* Performance Breakdown by League & Tier */}
+      {/* Performance Attribution by League & Tier */}
       {perfData && (perfData.by_league.length > 0 || perfData.by_tier.length > 0) && (
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <TelemetryPanel variant="obsidian" padding="md" className="space-y-3">
+          <div className="space-y-3 rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] p-4">
             <div className="telemetry-kicker">ATTRIBUTION BY LEAGUE</div>
             <div className="space-y-2">
               {perfData.by_league.map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-xs tabular-nums"
+                  className="flex items-center justify-between gap-2 rounded-[4px] border border-white/10 bg-[#06070A] px-3 py-2 font-mono text-xs tabular-nums"
                 >
-                  <span className="font-semibold text-[var(--text-primary)]">{row.label}</span>
+                  <span className="font-bold text-[var(--text-primary)]">{row.label}</span>
                   <div className="flex items-center gap-3 text-[11px]">
                     <span className="text-[var(--text-muted)]">{row.picks_count} picks</span>
                     <span className="text-[var(--text-secondary)]">
@@ -946,7 +803,7 @@ export function PortfolioStudioView() {
                     </span>
                     <span
                       className={cn(
-                        "font-semibold",
+                        "font-bold",
                         row.pnl_units >= 0 ? "text-emerald-400" : "text-rose-400"
                       )}
                     >
@@ -956,17 +813,17 @@ export function PortfolioStudioView() {
                 </div>
               ))}
             </div>
-          </TelemetryPanel>
+          </div>
 
-          <TelemetryPanel variant="obsidian" padding="md" className="space-y-3">
+          <div className="space-y-3 rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] p-4">
             <div className="telemetry-kicker">ATTRIBUTION BY PORTFOLIO TIER</div>
             <div className="space-y-2">
               {perfData.by_tier.map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-xs tabular-nums"
+                  className="flex items-center justify-between gap-2 rounded-[4px] border border-white/10 bg-[#06070A] px-3 py-2 font-mono text-xs tabular-nums"
                 >
-                  <span className="font-semibold text-[var(--text-primary)]">{row.label}</span>
+                  <span className="font-bold text-[var(--text-primary)]">{row.label}</span>
                   <div className="flex items-center gap-3 text-[11px]">
                     <span className="text-[var(--text-muted)]">{row.picks_count} picks</span>
                     <span className="text-[var(--text-secondary)]">
@@ -982,7 +839,7 @@ export function PortfolioStudioView() {
                     </span>
                     <span
                       className={cn(
-                        "font-semibold",
+                        "font-bold",
                         row.pnl_units >= 0 ? "text-emerald-400" : "text-rose-400"
                       )}
                     >
@@ -992,36 +849,33 @@ export function PortfolioStudioView() {
                 </div>
               ))}
             </div>
-          </TelemetryPanel>
+          </div>
         </section>
       )}
 
       {/* Settled Pick Ledger */}
-      <TelemetryPanel
-        as="section"
-        variant="obsidian"
-        padding="md"
+      <section
         data-testid="settled-pick-ledger"
-        className="space-y-4"
+        className="space-y-4 rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="telemetry-kicker">GRADED PERFORMANCE AUDIT</div>
-            <h2 className="mt-0.5 font-display text-2xl text-[var(--text-primary)]">
+            <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)]">
               Settled Pick Ledger
             </h2>
           </div>
 
-          <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5 font-mono text-[11px]">
+          <div className="inline-flex rounded-[4px] border border-[var(--border-hairline)] bg-[#06070A] p-0.5 font-mono text-[11px]">
             {(["all", "won", "lost", "push"] as const).map((status) => (
               <button
                 key={status}
                 type="button"
                 onClick={() => setLedgerFilter(status)}
                 className={cn(
-                  "rounded-md px-2.5 py-1 uppercase transition-colors",
+                  "rounded-[3px] px-2.5 py-1 uppercase transition-colors",
                   ledgerFilter === status
-                    ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
+                    ? "bg-[var(--accent-primary)] font-bold text-[var(--accent-ink)]"
                     : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 )}
               >
@@ -1032,14 +886,14 @@ export function PortfolioStudioView() {
         </div>
 
         {filteredLedger.length === 0 ? (
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-6 text-center font-mono text-xs text-[var(--text-muted)]">
+          <div className="rounded bg-[#06070A] p-6 text-center font-mono text-xs text-[var(--text-muted)]">
             No settled picks match this filter.
           </div>
         ) : (
           <div className="telemetry-scrollbar overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--border-hairline)] font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-hairline)] font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   <th className="pb-2.5 pr-3">League</th>
                   <th className="pb-2.5 pr-3">Pick &amp; Matchup</th>
                   <th className="pb-2.5 pr-3">Tier</th>
@@ -1060,7 +914,7 @@ export function PortfolioStudioView() {
                       </Badge>
                     </td>
                     <td className="py-2.5 pr-3">
-                      <div className="font-medium text-[var(--text-primary)]">
+                      <div className="font-semibold text-[var(--text-primary)]">
                         {pick.title}
                       </div>
                       <div className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -1119,7 +973,7 @@ export function PortfolioStudioView() {
             </table>
           </div>
         )}
-      </TelemetryPanel>
+      </section>
     </div>
   );
 }

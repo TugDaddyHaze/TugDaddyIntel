@@ -25,6 +25,7 @@ import {
 import type {
   ConvictionTier,
   GameWeatherTelemetry,
+  LeagueId,
   ModelMode,
   SparklinePoint,
   SportFilter,
@@ -39,7 +40,9 @@ import {
   cn,
   deriveWeatherSeverity,
   formatPct,
+  isOutdoorWeatherEligible,
 } from "./brand";
+import { getPlayerMonogram, getTeamPalette } from "./teamColors";
 import { useSportTheme } from "./theme";
 
 /* ==========================================================================
@@ -122,7 +125,7 @@ export interface SportSwitcherProps {
   value?: SportFilter;
   onChange?: (sport: SportFilter) => void;
   sports?: readonly SportFilter[];
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md" | "responsive";
   layoutId?: string;
   showCounts?: Partial<Record<SportFilter, number>>;
   className?: string;
@@ -174,7 +177,12 @@ export function SportSwitcher({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-1",
+        "no-scrollbar inline-flex max-w-full items-center overflow-x-auto rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-inset)]",
+        size === "xs"
+          ? "gap-0.5 p-0.5"
+          : size === "responsive"
+            ? "gap-0.5 p-0.5 sm:gap-1 sm:p-1"
+            : "gap-1 p-1",
         className
       )}
     >
@@ -182,6 +190,7 @@ export function SportSwitcher({
         const meta = SPORT_META[sportId];
         const isActive = activeSport === sportId;
         const count = showCounts?.[sportId];
+        const activeInk = sportId === "mlb" ? "#FFFFFF" : "#090A0D";
 
         return (
           <button
@@ -197,42 +206,54 @@ export function SportSwitcher({
             onClick={() => handleSelect(sportId)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              "telemetry-focus relative inline-flex select-none items-center gap-1.5 rounded-full font-mono font-semibold tracking-wider transition-colors duration-150",
-              size === "sm"
-                ? "px-2.5 py-1 text-[11px]"
-                : "px-3.5 py-1.5 text-xs",
+              "telemetry-focus relative inline-flex shrink-0 select-none items-center justify-center rounded-[4px] font-display font-bold uppercase tracking-wider transition-colors duration-150 whitespace-nowrap",
+              size === "xs"
+                ? "gap-1 px-2 py-1 text-[12px] leading-none"
+                : size === "responsive"
+                  ? "gap-1 px-2 py-1 text-[12px] leading-none sm:gap-1.5 sm:px-2.5 sm:text-[13px]"
+                  : size === "sm"
+                    ? "gap-1.5 px-2.5 py-1 text-[13px] leading-none"
+                    : "gap-1.5 px-3.5 py-1.5 text-sm leading-none",
               isActive
-                ? "text-[var(--text-primary)]"
+                ? ""
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             )}
+            style={isActive ? { color: activeInk } : undefined}
           >
             {isActive && (
               <m.span
                 layoutId={layoutId}
                 transition={{
                   type: "spring",
-                  stiffness: 430,
+                  stiffness: 460,
                   damping: 34,
-                  mass: 0.75,
+                  mass: 0.72,
                 }}
-                className="absolute inset-0 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+                className="absolute inset-0 rounded-[4px]"
                 style={{
-                  boxShadow: `0 0 0 1px rgba(${meta.primaryRgb}, 0.25), 0 6px 18px -6px rgba(${meta.primaryRgb}, 0.45)`,
+                  backgroundColor: meta.primary,
                 }}
               />
             )}
-            <span
-              aria-hidden="true"
-              className="relative z-[1] h-1.5 w-1.5 rounded-full transition-transform duration-150"
-              style={{
-                backgroundColor: meta.primary,
-                opacity: isActive ? 1 : 0.55,
-                transform: isActive ? "scale(1.15)" : "scale(1)",
-              }}
-            />
+            {size !== "xs" && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "relative z-[1] h-1.5 w-1.5 rounded-full transition-transform duration-150",
+                  size === "responsive" && "hidden sm:inline-block"
+                )}
+                style={{
+                  backgroundColor: isActive ? activeInk : meta.primary,
+                  opacity: isActive ? 0.85 : 0.7,
+                }}
+              />
+            )}
             <span className="relative z-[1]">{meta.shortLabel}</span>
             {typeof count === "number" && (
-              <span className="relative z-[1] tabular-nums text-[10px] text-[var(--text-muted)]">
+              <span
+                className="relative z-[1] font-mono tabular-nums text-[10px]"
+                style={{ opacity: isActive ? 0.85 : 0.6 }}
+              >
                 {count}
               </span>
             )}
@@ -784,6 +805,10 @@ export function Sparkline({
 
 export interface WeatherGaugeBadgeProps {
   telemetry?: GameWeatherTelemetry | null;
+  /** League context — strictly hides weather badges on indoor leagues (NBA, NHL). */
+  leagueId?: LeagueId | SportFilter | null;
+  /** Optional stadium/venue name for dome/indoor venue detection. */
+  venue?: string | null;
   /** Standalone 0-100 risk score fallback when full GameWeatherTelemetry is unavailable. */
   riskScore?: number;
   severity?: WeatherSeverity;
@@ -809,6 +834,8 @@ function getWeatherIcon(severity: WeatherSeverity) {
 
 export function WeatherGaugeBadge({
   telemetry,
+  leagueId,
+  venue,
   riskScore: propRiskScore,
   severity: propSeverity,
   compact = false,
@@ -818,12 +845,20 @@ export function WeatherGaugeBadge({
   const [open, setOpen] = useState(false);
   const prefersReducedMotion = useReducedMotion();
 
+  if (!isOutdoorWeatherEligible(leagueId, telemetry, venue, propSeverity)) {
+    return null;
+  }
+
   const rawScore = telemetry?.risk_score ?? propRiskScore ?? 0;
   const clampedScore = Math.max(0, Math.min(100, Math.round(rawScore)));
   const severity: WeatherSeverity =
     telemetry?.severity ??
     propSeverity ??
     deriveWeatherSeverity(clampedScore, telemetry?.roof_type);
+
+  if (severity === "dome") {
+    return null;
+  }
 
   const meta = WEATHER_SEVERITY_META[severity];
   // Semicircle geometry: center (32, 30), radius 22, sweep from -90deg (left) to +90deg (right)
@@ -845,83 +880,97 @@ export function WeatherGaugeBadge({
         onBlur={() => setOpen(false)}
         aria-label={`Weather script risk ${clampedScore} out of 100, ${meta.label}`}
         className={cn(
-          "telemetry-focus inline-flex items-center gap-2 rounded-lg border px-2 py-1 text-left transition-colors duration-150",
-          compact ? "py-0.5" : "px-2.5 py-1.5"
+          "telemetry-focus inline-flex items-center rounded-md border text-left transition-colors duration-150",
+          compact ? "gap-1.5 px-2 py-0.5" : "gap-2 rounded-lg px-2.5 py-1.5"
         )}
-        style={{
-          backgroundColor: meta.bgTint,
-          borderColor: meta.borderTint,
-        }}
+        style={
+          compact
+            ? {
+                backgroundColor: "rgba(9, 10, 13, 0.86)",
+                borderColor: "rgba(255, 255, 255, 0.22)",
+              }
+            : {
+                backgroundColor: meta.bgTint,
+                borderColor: meta.borderTint,
+              }
+        }
       >
-        {/* Animated Semicircular 0-100 Weather Gauge */}
-        <svg
-          viewBox="0 0 64 36"
-          width={compact ? 38 : 46}
-          height={compact ? 22 : 26}
-          aria-hidden="true"
-          className="shrink-0 overflow-visible"
-        >
-          {/* Base background track */}
-          <path
-            d="M 10 30 A 22 22 0 0 1 54 30"
-            fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth={4.5}
-            strokeLinecap="round"
-          />
-          {/* Active risk fill arc */}
-          <m.path
-            d="M 10 30 A 22 22 0 0 1 54 30"
-            fill="none"
-            stroke={meta.color}
-            strokeWidth={4.5}
-            strokeLinecap="round"
-            strokeDasharray={arcCircumference}
-            initial={
-              prefersReducedMotion
-                ? { strokeDashoffset: arcCircumference - activeLength }
-                : { strokeDashoffset: arcCircumference }
-            }
-            animate={{ strokeDashoffset: arcCircumference - activeLength }}
-            transition={{ type: "spring", stiffness: 120, damping: 20 }}
-          />
-          {/* Rotating telemetry needle (translated pivot for cross-browser SVG accuracy) */}
-          <g transform="translate(32, 30)">
-            <m.g
-              style={{ transformOrigin: "0px 0px" }}
+        {/* Animated Semicircular 0-100 Weather Gauge (full mode) */}
+        {!compact && (
+          <svg
+            viewBox="0 0 64 36"
+            width={46}
+            height={26}
+            aria-hidden="true"
+            className="shrink-0 overflow-visible"
+          >
+            {/* Base background track */}
+            <path
+              d="M 10 30 A 22 22 0 0 1 54 30"
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth={4.5}
+              strokeLinecap="round"
+            />
+            {/* Active risk fill arc */}
+            <m.path
+              d="M 10 30 A 22 22 0 0 1 54 30"
+              fill="none"
+              stroke={meta.color}
+              strokeWidth={4.5}
+              strokeLinecap="round"
+              strokeDasharray={arcCircumference}
               initial={
                 prefersReducedMotion
-                  ? { rotate: needleAngle }
-                  : { rotate: -90 }
+                  ? { strokeDashoffset: arcCircumference - activeLength }
+                  : { strokeDashoffset: arcCircumference }
               }
-              animate={{ rotate: needleAngle }}
-              transition={{ type: "spring", stiffness: 140, damping: 18 }}
-            >
-              <line
-                x1={0}
-                y1={0}
-                x2={0}
-                y2={-19}
-                stroke="#F3F5F8"
-                strokeWidth={1.75}
-                strokeLinecap="round"
-              />
-            </m.g>
-          </g>
-          <circle cx={32} cy={30} r={2.8} fill={meta.color} />
-          <circle cx={32} cy={30} r={1.2} fill="#06080D" />
-        </svg>
+              animate={{ strokeDashoffset: arcCircumference - activeLength }}
+              transition={{ type: "spring", stiffness: 120, damping: 20 }}
+            />
+            {/* Rotating telemetry needle (translated pivot for cross-browser SVG accuracy) */}
+            <g transform="translate(32, 30)">
+              <m.g
+                style={{ transformOrigin: "0px 0px" }}
+                initial={
+                  prefersReducedMotion
+                    ? { rotate: needleAngle }
+                    : { rotate: -90 }
+                }
+                animate={{ rotate: needleAngle }}
+                transition={{ type: "spring", stiffness: 140, damping: 18 }}
+              >
+                <line
+                  x1={0}
+                  y1={0}
+                  x2={0}
+                  y2={-19}
+                  stroke="#F3F5F8"
+                  strokeWidth={1.75}
+                  strokeLinecap="round"
+                />
+              </m.g>
+            </g>
+            <circle cx={32} cy={30} r={2.8} fill={meta.color} />
+            <circle cx={32} cy={30} r={1.2} fill="#06080D" />
+          </svg>
+        )}
 
         <div className="flex flex-col leading-tight">
           <div className="flex items-center gap-1">
             <span style={{ color: meta.color }}>{getWeatherIcon(severity)}</span>
+            {compact && (
+              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-300">
+                WX
+              </span>
+            )}
             <span
-              className="font-mono text-xs font-semibold tabular-nums"
+              className="font-mono text-xs font-bold tabular-nums"
               style={{ color: meta.color }}
             >
-              {severity === "dome" ? "DOME" : `${clampedScore}`}
+              {clampedScore}
             </span>
-            {!compact && severity !== "dome" && (
+            {!compact && (
               <span className="font-mono text-[10px] text-[var(--text-muted)]">
                 /100
               </span>
@@ -995,11 +1044,9 @@ export function WeatherGaugeBadge({
               </div>
             ) : (
               <p className="mt-2 text-xs leading-snug text-[var(--text-secondary)]">
-                {severity === "dome"
-                  ? "Climate-controlled indoor stadium — zero wind or precipitation script drag."
-                  : clampedScore >= 60
-                    ? "Elevated wind/precipitation risk altering passing efficiency and script volume."
-                    : "Standard outdoor conditions with minimal expected game-script distortion."}
+                {clampedScore >= 60
+                  ? "Elevated wind/precipitation risk altering passing efficiency and script volume."
+                  : "Standard outdoor conditions with minimal expected game-script distortion."}
               </p>
             )}
           </m.div>
@@ -1221,3 +1268,89 @@ export function ModelModeToggle({
     </div>
   );
 }
+
+/* ==========================================================================
+   8. TeamMonogramBadge — Editorial Player Monogram + Team Crest Stamp
+      Renders sharp v2.0.0 monogram chips (e.g. "JG DET", "JC CIN") tuned to
+      the 124-team editorial palette with WCAG AA guaranteed contrast.
+   ========================================================================== */
+
+export interface TeamMonogramBadgeProps {
+  playerName?: string | null;
+  teamAbbr?: string | null;
+  leagueId?: LeagueId | SportFilter | null;
+  size?: "xs" | "sm" | "md";
+  inverted?: boolean;
+  className?: string;
+}
+
+export function TeamMonogramBadge({
+  playerName,
+  teamAbbr,
+  leagueId,
+  size = "sm",
+  inverted = false,
+  className,
+}: TeamMonogramBadgeProps) {
+  const palette = getTeamPalette(teamAbbr, leagueId);
+  const monogram = playerName ? getPlayerMonogram(playerName) : palette.abbr;
+  const displayTeam = (teamAbbr ?? palette.abbr).toUpperCase();
+
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center overflow-hidden rounded-[4px] border font-mono font-bold uppercase tracking-wider leading-none",
+        size === "xs"
+          ? "text-[10px]"
+          : size === "md"
+            ? "text-xs"
+            : "text-[11px]",
+        className
+      )}
+      style={{
+        borderColor: inverted
+          ? "rgba(255, 255, 255, 0.32)"
+          : "rgba(12, 12, 16, 0.28)",
+      }}
+    >
+      <span
+        className={cn(
+          "inline-flex items-center justify-center font-display font-extrabold tracking-wide",
+          size === "xs"
+            ? "px-1.5 py-0.5 text-[11px]"
+            : size === "md"
+              ? "px-2 py-1 text-sm"
+              : "px-1.5 py-0.5 text-xs"
+        )}
+        style={{
+          backgroundColor: inverted ? "rgba(0, 0, 0, 0.34)" : palette.stubBg,
+          color: inverted ? "#F7F5EF" : palette.textOnStub,
+        }}
+      >
+        {monogram}
+      </span>
+      {playerName && (
+        <span
+          className={cn(
+            "inline-flex items-center border-l",
+            size === "xs"
+              ? "px-1.5 py-0.5 text-[10px]"
+              : size === "md"
+                ? "px-2 py-1 text-[11px]"
+                : "px-1.5 py-0.5 text-[10px]"
+          )}
+          style={{
+            borderColor: inverted
+              ? "rgba(255, 255, 255, 0.24)"
+              : "rgba(12, 12, 16, 0.16)",
+            backgroundColor: inverted ? "rgba(255, 255, 255, 0.12)" : "#0C0C10",
+            color: inverted ? "#F7F5EF" : palette.secondary,
+          }}
+        >
+          {displayTeam}
+        </span>
+      )}
+    </span>
+  );
+}
+

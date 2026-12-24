@@ -3,9 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  Check,
+  Copy,
   Cpu,
   FlaskConical,
+  Grid3X3,
   Layers,
+  Minus,
+  Orbit,
   Plus,
   RefreshCw,
   Server,
@@ -29,17 +34,19 @@ import type {
 } from "@contracts/types";
 import {
   Badge,
-  Button,
   ModelModeToggle,
+  TeamMonogramBadge,
   TelemetryPanel,
   WeatherGaugeBadge,
   cn,
   formatAmericanOdds,
   formatCurrency,
   formatPct,
+  getTeamPalette,
   useSportTheme,
 } from "@/design-system";
 import {
+  CorrelationConstellation,
   CorrelationHeatmap,
   MonteCarloDistribution,
 } from "@/components/charts";
@@ -177,6 +184,8 @@ export function QuantLabView() {
   const [simResult, setSimResult] = useState<MonteCarloResult | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [simError, setSimError] = useState<string | null>(null);
+  const [vizMode, setVizMode] = useState<"constellation" | "matrix">("constellation");
+  const [copiedSlip, setCopiedSlip] = useState(false);
 
   const [loadingCorr, setLoadingCorr] = useState(true);
   const [corrError, setCorrError] = useState<string | null>(null);
@@ -524,15 +533,53 @@ export function QuantLabView() {
     );
   }
 
+  const activeLeague: LeagueId =
+    corrData?.selected_game.league_id ??
+    handoffBanner?.league_id ??
+    (sport === "all" ? "nfl" : sport);
+
+  const primarySlipTeam = getTeamPalette(
+    slipLegs[0]?.team_abbr ?? corrData?.selected_game.home_team_abbr,
+    activeLeague
+  );
+  const secondarySlipTeam = getTeamPalette(
+    slipLegs[1]?.team_abbr ?? corrData?.selected_game.away_team_abbr,
+    activeLeague
+  );
+
+  const handleCopySlip = () => {
+    const lines = [
+      `TugDaddyIntel Quant Lab · ${corrData ? `${corrData.selected_game.away_team_abbr} @ ${corrData.selected_game.home_team_abbr}` : meta.shortLabel}`,
+      ...slipLegs.map(
+        (leg) =>
+          `• ${leg.entity_name} (${leg.team_abbr}) — ${leg.side.toUpperCase()} ${leg.line} ${leg.stat_label} (${formatAmericanOdds(leg.american_odds)})`
+      ),
+      simResult
+        ? `Copula Prob: ${(simResult.correlated_joint_prob * 100).toFixed(1)}% (Lift ${formatPct(simResult.correlation_lift_pct, 1, true)}) | EV: ${formatPct(simResult.ev_pct, 1, true)} | Fair: ${formatAmericanOdds(simResult.fair_american_odds)}`
+        : "",
+    ].filter(Boolean);
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(lines.join("\n")).catch(() => {});
+    }
+    setCopiedSlip(true);
+    window.setTimeout(() => setCopiedSlip(false), 1800);
+  };
+
   return (
     <div className="space-y-6" data-testid="quant-lab-view">
-      {/* Header + Engine Mode Telemetry */}
+      {/* Direction B Magazine Header + Matchup Selector */}
       <section className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-5 lg:flex-row lg:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="league" league={sport} size="sm">
+            <span
+              className="rounded-[3px] px-2 py-0.5 font-display text-xs font-extrabold tracking-wider"
+              style={{
+                backgroundColor: "var(--accent-primary)",
+                color: "var(--accent-ink)",
+              }}
+            >
               {meta.shortLabel} QUANT LAB
-            </Badge>
+            </span>
             <Badge
               variant={activeMode === "api" ? "info" : "positive"}
               size="sm"
@@ -554,28 +601,27 @@ export function QuantLabView() {
               </span>
             )}
           </div>
-          <h1 className="mt-2 font-display text-3xl leading-tight text-[var(--text-primary)] sm:text-4xl">
-            Correlated Parlay &amp; Gaussian Copula Lab
+          <h1 className="mt-2 font-display text-3xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-5xl">
+            Correlation Constellation &amp; Copula Lab
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
-            Click any entity or pair in the Ledoit-Wolf PSD heatmap to construct a 1–6 leg
-            correlated slip with Weibull injury survival, Power De-Vigging, and 4-State
-            game-script stress testing.
+            Tap any team-ringed radial node (or flip to the PSD matrix) to construct a 1–6 leg
+            correlated slip with Weibull survival, Power De-Vigging, and 25,000-draw Copula pricing.
           </p>
         </div>
 
-        {/* Game Selector & Weather Gauge */}
+        {/* Game Selector & Outdoor-Only Weather Gauge */}
         {corrData && (
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-end gap-2.5">
             <label className="flex flex-col gap-1">
-              <span className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)]">
-                MATCHUP MATRIX
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                ACTIVE MATCHUP
               </span>
               <select
                 value={corrData.selected_game.game_id}
                 onChange={(e) => handleSelectGame(e.target.value)}
                 data-testid="quant-game-selector"
-                className="telemetry-focus h-9 max-w-[280px] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--text-primary)]"
+                className="telemetry-focus h-9 max-w-[290px] rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-mono text-xs text-[var(--text-primary)]"
               >
                 {corrData.available_games.map((g) => (
                   <option key={g.game_id} value={g.game_id}>
@@ -586,12 +632,13 @@ export function QuantLabView() {
               </select>
             </label>
 
-            <div className="pt-4">
-              <WeatherGaugeBadge
-                telemetry={corrData.selected_game.weather_telemetry}
-                riskScore={corrData.selected_game.weather_telemetry?.risk_score ?? 8}
-              />
-            </div>
+            {/* Strictly hides indoor/dome weather badges (NBA, NHL, domed NFL) */}
+            <WeatherGaugeBadge
+              leagueId={corrData.selected_game.league_id}
+              telemetry={corrData.selected_game.weather_telemetry}
+              venue={corrData.selected_game.venue}
+              riskScore={corrData.selected_game.weather_telemetry?.risk_score ?? 8}
+            />
           </div>
         )}
       </section>
@@ -600,12 +647,12 @@ export function QuantLabView() {
       {handoffBanner && (
         <div
           data-testid="quant-handoff-banner"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[5px] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3"
         >
           <div className="flex items-start gap-2.5">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
             <div>
-              <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+              <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
                 Handoff Loaded · {handoffBanner.matchup_label} ({handoffBanner.legs.length}{" "}
                 {handoffBanner.legs.length === 1 ? "leg" : "legs"})
               </div>
@@ -625,289 +672,474 @@ export function QuantLabView() {
         </div>
       )}
 
-      {/* Primary Lab Grid: Correlation Heatmap (7) + Parlay Slip & Calibration Controls (5) */}
+      {/* Primary Lab Grid: Constellation / Heatmap Toggle (7) + Direction B Notched Parlay Slip (5) */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Left: Live Shrunk PSD Correlation Heatmap */}
-        <div className="lg:col-span-7">
+        {/* Left 7 Cols: Default Radial Correlation Constellation + Seamless Heatmap Toggle */}
+        <div className="space-y-3 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+              {corrData
+                ? `${corrData.selected_game.away_team_abbr} @ ${corrData.selected_game.home_team_abbr} · ${corrData.correlation_matrix.entities.length} Prop Nodes`
+                : "Matchup Covariance"}
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Correlation visualization mode"
+              className="inline-flex rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-inset)] p-0.5 font-mono text-[11px] font-bold"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={vizMode === "constellation"}
+                data-testid="quant-viz-constellation"
+                onClick={() => setVizMode("constellation")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1 uppercase tracking-wider transition-colors",
+                  vizMode === "constellation"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Orbit className="h-3.5 w-3.5" />
+                <span>Constellation</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={vizMode === "matrix"}
+                data-testid="quant-viz-matrix"
+                onClick={() => setVizMode("matrix")}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1 uppercase tracking-wider transition-colors",
+                  vizMode === "matrix"
+                    ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Grid3X3 className="h-3.5 w-3.5" />
+                <span>Matrix</span>
+              </button>
+            </div>
+          </div>
+
           {corrData ? (
-            <CorrelationHeatmap
-              matrix={corrData.correlation_matrix}
-              selectedEntityKeys={selectedEntityKeys}
-              onToggleEntity={handleToggleEntity}
-              maxSelection={6}
-              title={`${corrData.selected_game.away_team_abbr} @ ${corrData.selected_game.home_team_abbr} · PSD Correlation Matrix`}
-            />
+            vizMode === "constellation" ? (
+              <CorrelationConstellation
+                matrix={corrData.correlation_matrix}
+                selectedEntityKeys={selectedEntityKeys}
+                onToggleEntity={handleToggleEntity}
+                maxSelection={6}
+                title={`${corrData.selected_game.away_team_abbr} @ ${corrData.selected_game.home_team_abbr} Constellation`}
+              />
+            ) : (
+              <CorrelationHeatmap
+                matrix={corrData.correlation_matrix}
+                selectedEntityKeys={selectedEntityKeys}
+                onToggleEntity={handleToggleEntity}
+                maxSelection={6}
+                title={`${corrData.selected_game.away_team_abbr} @ ${corrData.selected_game.home_team_abbr} · PSD Correlation Matrix`}
+              />
+            )
           ) : (
             <TelemetrySkeleton heightClass="min-h-[420px]" lines={5} />
           )}
         </div>
 
-        {/* Right: Interactive Parlay Slip & Calibration Sliders */}
-        <TelemetryPanel
-          as="section"
-          variant="obsidian"
-          padding="md"
-          accentTopBar
+        {/* Right 5 Cols: Direction B Sculptural Notched Parlay Slip */}
+        <section
           data-testid="quant-parlay-slip"
-          className="space-y-4 lg:col-span-5"
+          className="ticket-slip lg:col-span-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="telemetry-kicker flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                CORRELATED PARLAY SLIP
-              </div>
-              <h2 className="mt-0.5 font-display text-2xl text-[var(--text-primary)]">
-                {slipLegs.length} / 6 Active Legs
-              </h2>
-            </div>
+          {/* Duotone Multi-Team Top Filament */}
+          <div
+            aria-hidden="true"
+            className="h-[3px] w-full"
+            style={{
+              background: `linear-gradient(90deg, ${primarySlipTeam.primary} 0%, ${secondarySlipTeam.primary} 100%)`,
+            }}
+          />
 
-            <div className="flex items-center gap-1.5">
-              {slipLegs.length > 0 && (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setSlipLegs([])}
-                  leftIcon={<Trash2 className="h-3 w-3" />}
-                >
-                  Clear
-                </Button>
-              )}
-              <Button
-                variant="primary"
-                size="xs"
-                loading={simulating}
-                disabled={slipLegs.length === 0}
-                onClick={() => void runSimulation()}
-                data-testid="quant-run-sim-btn"
-                leftIcon={<RefreshCw className="h-3 w-3" />}
-              >
-                Simulate
-              </Button>
-            </div>
-          </div>
-
-          {/* Model Calibration Controls */}
-          <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3.5">
+          {/* Team-Stamped Ticket Stub Header */}
+          <div
+            className="px-4 py-3"
+            style={{
+              backgroundColor: primarySlipTeam.stubBg,
+              color: primarySlipTeam.textOnStub,
+            }}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
-                MODEL CALIBRATION
-              </span>
-              <ModelModeToggle
-                value={modelMode}
-                onChange={setModelMode}
-                size="sm"
-                layoutId="quant-model-mode-pill"
-              />
-            </div>
-
-            {modelMode === "adj" && (
-              <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                <label className="inline-flex cursor-pointer items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={applyWeibull}
-                    onChange={(e) => setApplyWeibull(e.target.checked)}
-                    className="accent-[var(--accent-primary)]"
-                  />
-                  <span>Weibull Survival</span>
-                </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={applyShrinkage}
-                    onChange={(e) => setApplyShrinkage(e.target.checked)}
-                    className="accent-[var(--accent-primary)]"
-                  />
-                  <span>Empirical Bayes τ</span>
-                </label>
+              <div>
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest opacity-85">
+                  <Layers className="h-3 w-3" />
+                  <span>CORRELATED PARLAY SLIP</span>
+                </div>
+                <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-none">
+                  {slipLegs.length} / 6 Active Legs
+                </h2>
               </div>
-            )}
 
-            {/* Bankroll & Kelly Sliders */}
-            <div className="grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="text-[var(--text-muted)]">BANKROLL</span>
-                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
-                    {formatCurrency(bankroll, 0)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={1000}
-                  max={100000}
-                  step={500}
-                  value={bankroll}
-                  onChange={(e) => setBankroll(Number(e.target.value))}
-                  aria-label="Bankroll size in dollars"
-                  data-testid="quant-bankroll-slider"
-                  className="w-full accent-[var(--accent-primary)]"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="text-[var(--text-muted)]">KELLY FRACTION</span>
-                  <span className="font-semibold tabular-nums text-[var(--accent-primary)]">
-                    {kellyFraction.toFixed(2)}x
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0.05}
-                  max={1.0}
-                  step={0.05}
-                  value={kellyFraction}
-                  onChange={(e) => setKellyFraction(Number(e.target.value))}
-                  aria-label="Fractional Kelly multiplier"
-                  data-testid="quant-kelly-slider"
-                  className="w-full accent-[var(--accent-primary)]"
-                />
-              </label>
+              <div className="flex items-center gap-1.5">
+                {slipLegs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSlipLegs([])}
+                    className="inline-flex items-center gap-1 rounded-[4px] border border-white/25 bg-black/25 px-2 py-1 font-mono text-[10px] font-bold uppercase text-white hover:bg-black/40"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={slipLegs.length === 0 || simulating}
+                  onClick={() => void runSimulation()}
+                  data-testid="quant-run-sim-btn"
+                  className="inline-flex items-center gap-1 rounded-[4px] bg-[#0C0C10] px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#F4F1EA] hover:opacity-90 disabled:opacity-50"
+                >
+                  <RefreshCw className={cn("h-3 w-3", simulating && "animate-spin")} />
+                  <span>Simulate</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Slip Legs List */}
-          <div className="space-y-2">
-            {slipLegs.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-inset)] p-6 text-center">
-                <FlaskConical className="mx-auto mb-2 h-5 w-5 text-[var(--text-muted)]" />
-                <p className="font-sans text-xs font-medium text-[var(--text-primary)]">
-                  Parlay Slip Empty
-                </p>
-                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                  Click any cell on the Correlation Heatmap or add a leg below to run 25,000
-                  Gaussian Copula draws.
-                </p>
+          {/* 2px Secondary Team Pinstripe */}
+          <div
+            aria-hidden="true"
+            className="h-[2px] w-full"
+            style={{ backgroundColor: primarySlipTeam.secondary }}
+          />
+
+          {/* Warm Alabaster Lower Slip Body */}
+          <div className="space-y-3.5 p-4">
+            {/* Jet-Black Calibration Controls Inset */}
+            <div className="ticket-viewport space-y-3 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                  MODEL CALIBRATION
+                </span>
+                <ModelModeToggle
+                  value={modelMode}
+                  onChange={setModelMode}
+                  size="sm"
+                  layoutId="quant-model-mode-pill"
+                />
               </div>
-            ) : (
-              slipLegs.map((leg, idx) => (
-                <div
-                  key={`${leg.slipKey}-${idx}`}
-                  data-testid={`slip-leg-${idx}`}
-                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate font-sans text-xs font-semibold text-[var(--text-primary)]">
-                        {leg.entity_name}{" "}
-                        <span className="font-mono text-[10px] font-normal text-[var(--text-muted)]">
-                          ({leg.team_abbr})
-                        </span>
-                      </div>
-                      <div className="font-mono text-[10px] text-[var(--text-secondary)]">
-                        {leg.stat_label} · Proj {leg.projected_mean.toFixed(1)} ±{" "}
-                        {leg.projected_std.toFixed(1)}
-                      </div>
-                    </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveLeg(idx)}
-                      aria-label={`Remove ${leg.entity_name}`}
-                      className="rounded p-1 text-[var(--text-muted)] hover:bg-white/5 hover:text-rose-400"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+              {modelMode === "adj" && (
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-zinc-300">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={applyWeibull}
+                      onChange={(e) => setApplyWeibull(e.target.checked)}
+                      className="accent-emerald-500"
+                    />
+                    <span>Weibull Survival</span>
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={applyShrinkage}
+                      onChange={(e) => setApplyShrinkage(e.target.checked)}
+                      className="accent-emerald-500"
+                    />
+                    <span>Empirical Bayes τ</span>
+                  </label>
+                </div>
+              )}
 
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLegSide(idx)}
-                      data-testid={`leg-side-toggle-${idx}`}
-                      className={cn(
-                        "telemetry-focus h-7 rounded-md border px-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors",
-                        leg.side === "over"
-                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                          : "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                      )}
-                    >
-                      {leg.side}
-                    </button>
-
-                    <label className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px]">
-                      <span className="text-[9px] text-[var(--text-muted)]">LINE</span>
-                      <input
-                        type="number"
-                        step={0.5}
-                        value={leg.line}
-                        onChange={(e) =>
-                          handleUpdateLegField(idx, "line", Number(e.target.value))
-                        }
-                        aria-label={`${leg.entity_name} line`}
-                        className="w-16 bg-transparent text-right tabular-nums text-[var(--text-primary)] outline-none"
-                      />
-                    </label>
-
-                    <label className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px]">
-                      <span className="text-[9px] text-[var(--text-muted)]">ODDS</span>
-                      <input
-                        type="number"
-                        step={5}
-                        value={leg.american_odds}
-                        onChange={(e) =>
-                          handleUpdateLegField(
-                            idx,
-                            "american_odds",
-                            Number(e.target.value)
-                          )
-                        }
-                        aria-label={`${leg.entity_name} American odds`}
-                        className="w-16 bg-transparent text-right tabular-nums text-[var(--text-primary)] outline-none"
-                      />
-                    </label>
-
-                    <span className="ml-auto font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
-                      h={(leg.weibull_hazard_pct ?? 3).toFixed(1)}% · τ=
-                      {(leg.shrinkage_tau_pct ?? 22).toFixed(0)}%
+              <div className="grid grid-cols-1 gap-3 border-t border-white/10 pt-2.5 sm:grid-cols-2">
+                <label className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="text-zinc-400">BANKROLL</span>
+                    <span className="font-bold tabular-nums text-white">
+                      {formatCurrency(bankroll, 0)}
                     </span>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                  <input
+                    type="range"
+                    min={1000}
+                    max={100000}
+                    step={500}
+                    value={bankroll}
+                    onChange={(e) => setBankroll(Number(e.target.value))}
+                    aria-label="Bankroll size in dollars"
+                    data-testid="quant-bankroll-slider"
+                    className="w-full accent-[var(--accent-primary)]"
+                  />
+                </label>
 
-          {/* Quick Add Leg Dropdown */}
-          {slipLegs.length < 6 && unselectedEntities.length > 0 && (
-            <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
-              <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
-              <select
-                value=""
-                onChange={(e) => {
-                  const chosen = unselectedEntities.find(
-                    (ent) => ent.entity_key === e.target.value
-                  );
-                  if (chosen) handleToggleEntity(chosen);
-                }}
-                aria-label="Add correlated leg to parlay slip"
-                className="telemetry-focus h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 font-mono text-xs text-[var(--text-secondary)]"
-              >
-                <option value="">Add entity from matchup matrix…</option>
-                {unselectedEntities.map((ent) => (
-                  <option key={ent.entity_key} value={ent.entity_key}>
-                    {ent.entity_name} ({ent.team_abbr}) — {ent.stat_label}{" "}
-                    {ent.default_line} ({formatAmericanOdds(ent.default_odds_american)})
-                  </option>
-                ))}
-              </select>
+                <label className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="text-zinc-400">KELLY FRACTION</span>
+                    <span className="font-bold tabular-nums text-[var(--accent-primary)]">
+                      {kellyFraction.toFixed(2)}x
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={1.0}
+                    step={0.05}
+                    value={kellyFraction}
+                    onChange={(e) => setKellyFraction(Number(e.target.value))}
+                    aria-label="Fractional Kelly multiplier"
+                    data-testid="quant-kelly-slider"
+                    className="w-full accent-[var(--accent-primary)]"
+                  />
+                </label>
+              </div>
             </div>
-          )}
-        </TelemetryPanel>
+
+            {/* Explicit Slip Legs List with 3px Team Left Spines + Monograms + Line Nudgers */}
+            <div className="space-y-2">
+              {slipLegs.length === 0 ? (
+                <div className="rounded-[4px] border border-dashed border-[var(--ticket-border)] bg-[var(--ticket-paper-inset)] p-6 text-center">
+                  <FlaskConical className="mx-auto mb-2 h-5 w-5 text-[var(--ticket-ink-muted)]" />
+                  <p className="font-display text-base font-bold text-[var(--ticket-ink)]">
+                    Parlay Slip Empty
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--ticket-ink-soft)]">
+                    Tap any node on the Correlation Constellation or pick a leg below to run
+                    25,000 Gaussian Copula draws.
+                  </p>
+                </div>
+              ) : (
+                slipLegs.map((leg, idx) => {
+                  const legTeam = getTeamPalette(leg.team_abbr, activeLeague);
+                  return (
+                    <div
+                      key={`${leg.slipKey}-${idx}`}
+                      data-testid={`slip-leg-${idx}`}
+                      className="rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-card)] p-2.5"
+                      style={{
+                        borderLeftWidth: "3px",
+                        borderLeftColor: legTeam.primary,
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <TeamMonogramBadge
+                            playerName={leg.entity_name}
+                            teamAbbr={leg.team_abbr}
+                            leagueId={activeLeague}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <div className="truncate font-sans text-xs font-bold text-[var(--ticket-ink)]">
+                              {leg.entity_name}
+                            </div>
+                            <div className="font-mono text-[10px] text-[var(--ticket-ink-muted)]">
+                              {leg.stat_label} · Proj {leg.projected_mean.toFixed(1)} ±{" "}
+                              {leg.projected_std.toFixed(1)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveLeg(idx)}
+                          aria-label={`Remove ${leg.entity_name}`}
+                          className="rounded p-1 text-[var(--ticket-ink-muted)] hover:bg-black/10 hover:text-rose-700"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleLegSide(idx)}
+                          data-testid={`leg-side-toggle-${idx}`}
+                          className={cn(
+                            "h-7 rounded-[4px] border px-2 font-bold uppercase tracking-wider transition-colors",
+                            leg.side === "over"
+                              ? "border-emerald-700 bg-emerald-700/12 text-emerald-900"
+                              : "border-rose-700 bg-rose-700/12 text-rose-900"
+                          )}
+                        >
+                          {leg.side}
+                        </button>
+
+                        {/* Inline -0.5 / +0.5 Line Nudger + Direct Number Input */}
+                        <div className="inline-flex h-7 items-center rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-inset)]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateLegField(
+                                idx,
+                                "line",
+                                Number(Math.max(0.5, leg.line - 0.5).toFixed(1))
+                              )
+                            }
+                            aria-label={`Decrease ${leg.entity_name} line by 0.5`}
+                            className="px-1.5 text-[var(--ticket-ink)] hover:bg-black/10"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <input
+                            type="number"
+                            step={0.5}
+                            value={leg.line}
+                            onChange={(e) =>
+                              handleUpdateLegField(idx, "line", Number(e.target.value))
+                            }
+                            aria-label={`${leg.entity_name} line`}
+                            className="w-12 bg-transparent text-center font-bold text-[var(--ticket-ink)] outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateLegField(
+                                idx,
+                                "line",
+                                Number((leg.line + 0.5).toFixed(1))
+                              )
+                            }
+                            aria-label={`Increase ${leg.entity_name} line by 0.5`}
+                            className="px-1.5 text-[var(--ticket-ink)] hover:bg-black/10"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <label className="inline-flex h-7 items-center gap-1 rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-inset)] px-2">
+                          <span className="text-[9px] font-bold text-[var(--ticket-ink-muted)]">
+                            ODDS
+                          </span>
+                          <input
+                            type="number"
+                            step={5}
+                            value={leg.american_odds}
+                            onChange={(e) =>
+                              handleUpdateLegField(
+                                idx,
+                                "american_odds",
+                                Number(e.target.value)
+                              )
+                            }
+                            aria-label={`${leg.entity_name} American odds`}
+                            className="w-14 bg-transparent text-right font-bold text-[var(--ticket-ink)] outline-none"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Quick Add Leg Dropdown */}
+            {slipLegs.length < 6 && unselectedEntities.length > 0 && (
+              <div className="flex items-center gap-2 pt-1">
+                <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--ticket-ink)]" />
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const chosen = unselectedEntities.find(
+                      (ent) => ent.entity_key === e.target.value
+                    );
+                    if (chosen) handleToggleEntity(chosen);
+                  }}
+                  aria-label="Add correlated leg to parlay slip"
+                  className="telemetry-focus h-8 w-full rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-card)] px-2.5 font-mono text-xs text-[var(--ticket-ink)]"
+                >
+                  <option value="">Add player prop from matchup…</option>
+                  {unselectedEntities.map((ent) => (
+                    <option key={ent.entity_key} value={ent.entity_key}>
+                      {ent.entity_name} ({ent.team_abbr}) — {ent.stat_label}{" "}
+                      {ent.default_line} ({formatAmericanOdds(ent.default_odds_american)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Sculptural Ticket Perforation & Copy Stub */}
+            <div className="relative py-1">
+              <div
+                className="ticket-perforation"
+                style={{ borderTopColor: primarySlipTeam.secondary }}
+              >
+                <span className="ticket-notch-l" />
+                <span className="ticket-notch-r" />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+              {simResult ? (
+                <div className="flex items-center gap-3">
+                  <div>
+                    <span className="block text-[9px] font-bold text-[var(--ticket-ink-muted)]">
+                      COPULA FAIR
+                    </span>
+                    <strong className="text-[var(--ticket-ink)]">
+                      {formatAmericanOdds(simResult.fair_american_odds)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] font-bold text-[var(--ticket-ink-muted)]">
+                      EV EDGE
+                    </span>
+                    <strong
+                      className={
+                        simResult.ev_pct >= 0 ? "text-emerald-800" : "text-rose-700"
+                      }
+                    >
+                      {formatPct(simResult.ev_pct, 1, true)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] font-bold text-[var(--ticket-ink-muted)]">
+                      STAKE
+                    </span>
+                    <strong className="text-[var(--ticket-ink)]">
+                      {formatCurrency(simResult.recommended_stake_dollars, 0)}
+                    </strong>
+                  </div>
+                </div>
+              ) : (
+                <span className="text-[11px] text-[var(--ticket-ink-muted)]">
+                  Ready for 25k Gaussian Copula draw
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={slipLegs.length === 0}
+                onClick={handleCopySlip}
+                className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-inset)] px-2.5 py-1.5 text-[11px] font-bold uppercase text-[var(--ticket-ink)] hover:bg-[#DDD6C7] disabled:opacity-45"
+              >
+                {copiedSlip ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy Slip</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
 
       {/* Simulation Error Notice */}
       {simError && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-300"
+          className="rounded-[5px] border border-rose-500/35 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-300"
         >
           {simError}
         </div>
       )}
 
-      {/* Live Monte Carlo Distribution & EV Gauge */}
+      {/* Live Dual-Wave Monte Carlo Distribution & Radial EV/Lift Gauge */}
       <MonteCarloDistribution
         result={simResult}
         loading={simulating}
@@ -928,7 +1160,7 @@ export function QuantLabView() {
                 <Sliders className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
                 4-STATE MACRO GAME-SCRIPT STRESS MATRIX
               </div>
-              <h2 className="mt-0.5 font-display text-2xl text-[var(--text-primary)]">
+              <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[var(--text-primary)]">
                 Common Random Number Regime Sensitivity
               </h2>
             </div>
@@ -951,7 +1183,7 @@ export function QuantLabView() {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)]">
                         {scenario.label}
                       </span>
                       <Badge

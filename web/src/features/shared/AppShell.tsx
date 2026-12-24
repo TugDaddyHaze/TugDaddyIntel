@@ -15,10 +15,11 @@ import {
 import type { OpsStatusResponse, PortfolioKPIs } from "@contracts/types";
 import {
   BRAND,
+  LivingSportBackdrop,
   MetricTicker,
   SportSwitcher,
+  TeamAuraProvider,
   cn,
-  formatCurrency,
   useSportTheme,
 } from "@/design-system";
 import {
@@ -28,7 +29,7 @@ import {
   subscribeDataMode,
 } from "./api";
 import { OpsDrawer } from "./OpsDrawer";
-import { useTelemetryRefreshToken } from "./telemetryBus";
+import { useTelemetryRefreshToken, useUnitSize } from "./telemetryBus";
 
 interface NavItem {
   href: string;
@@ -41,14 +42,14 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/",
-    label: "Command Center",
+    label: "Command",
     shortLabel: "Command",
     icon: LayoutDashboard,
     match: (p) => p === "/" || p === "",
   },
   {
     href: "/deck",
-    label: "Swipe Deck",
+    label: "Deck",
     shortLabel: "Deck",
     icon: Layers,
     match: (p) => p.startsWith("/deck"),
@@ -78,13 +79,13 @@ const NAV_ITEMS: readonly NavItem[] = [
 
 function BrandCrest() {
   return (
-    <span className="relative inline-flex h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-[var(--accent-border)] bg-[#0D1119] shadow-sm sm:h-9 sm:w-9">
+    <span className="relative inline-flex h-7 w-7 shrink-0 overflow-hidden rounded-[5px] border border-[var(--border-strong)] bg-[#0D1119] sm:h-8 sm:w-8">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/tugdaddybets-logo.jpg"
-        alt="TugDaddyBets Logo"
-        width={36}
-        height={36}
+        alt="TugDaddyIntel TD Logo"
+        width={32}
+        height={32}
         className="h-full w-full object-cover"
       />
     </span>
@@ -95,10 +96,11 @@ export interface AppShellProps {
   children: React.ReactNode;
 }
 
-export function AppShell({ children }: AppShellProps) {
+function AppShellInner({ children }: AppShellProps) {
   const pathname = usePathname() || "/";
   const { sport } = useSportTheme();
   const refreshToken = useTelemetryRefreshToken();
+  const { unitDollars, cycleUnitDollars } = useUnitSize();
 
   const [opsOpen, setOpsOpen] = useState(false);
   const [opsStatus, setOpsStatus] = useState<OpsStatusResponse | null>(null);
@@ -135,53 +137,43 @@ export function AppShell({ children }: AppShellProps) {
         : "bg-sky-400";
 
   return (
-    <div className="obsidian-bloom relative flex min-h-screen w-full flex-col overflow-x-clip">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-clip">
+      {/* Living Sport Playing-Surface SVG Blueprint + Scroll-Reactive Team Aura */}
+      <LivingSportBackdrop sport={sport} />
+
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-[#06080D]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-[#090A0D]"
       >
         Skip to main content
       </a>
 
-      {/* Top Telemetry Bar */}
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[#06080D]/88 backdrop-blur-xl">
-        {/* Accent top specular line */}
-        <div
-          aria-hidden="true"
-          className="h-[1.5px] w-full opacity-80"
-          style={{
-            background:
-              "linear-gradient(90deg, transparent 0%, var(--accent-primary) 24%, var(--accent-secondary) 76%, transparent 100%)",
-          }}
-        />
-
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-3 py-2.5 sm:px-6 lg:px-8">
-          {/* Brand Crest */}
+      {/* Slim Single-Row Restrained Obsidian Top Bar (<= 52px on mobile, 56px on desktop) */}
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] bg-[#090A0D]/92 backdrop-blur-xl">
+        <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-1.5 px-2.5 sm:h-14 sm:gap-3 sm:px-5 lg:px-8">
+          {/* Brand Crest with Real TD Logo */}
           <Link
             href="/"
-            className="telemetry-focus flex min-w-0 items-center gap-2.5 rounded-lg"
+            className="telemetry-focus flex shrink-0 items-center gap-2 rounded-md"
             aria-label={`${BRAND.name} Home`}
           >
             <BrandCrest />
-            <div className="min-w-0 leading-none">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate font-display text-lg tracking-tight text-[var(--text-primary)] sm:text-xl">
-                  {BRAND.name}
+            <div className="hidden leading-none sm:block">
+              <div className="flex items-baseline gap-0.5">
+                <span className="font-display text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                  TUGDADDY
                 </span>
-                <span className="hidden rounded border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[var(--accent-primary)] sm:inline-block">
-                  {BRAND.version}
+                <span className="font-display text-xl font-extrabold tracking-tight text-[var(--accent-primary)]">
+                  INTEL
                 </span>
-              </div>
-              <div className="mt-0.5 hidden truncate font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-muted)] xl:block">
-                {BRAND.themeName}
               </div>
             </div>
           </Link>
 
-          {/* Desktop Primary Navigation */}
+          {/* Desktop 5-Route Editorial Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-1 lg:flex"
+            className="hidden items-center gap-0.5 rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = item.match(pathname);
@@ -193,7 +185,7 @@ export function AppShell({ children }: AppShellProps) {
                   aria-current={active ? "page" : undefined}
                   data-testid={`nav-link-${item.shortLabel.toLowerCase()}`}
                   className={cn(
-                    "telemetry-focus relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                    "telemetry-focus relative inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wider transition-colors",
                     active
                       ? "text-[var(--text-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -202,8 +194,8 @@ export function AppShell({ children }: AppShellProps) {
                   {active && (
                     <m.span
                       layoutId="top-nav-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                      className="absolute inset-0 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+                      transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                      className="absolute inset-0 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-elevated)]"
                     />
                   )}
                   <Icon
@@ -218,52 +210,59 @@ export function AppShell({ children }: AppShellProps) {
             })}
           </nav>
 
-          {/* Right Telemetry Controls */}
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Desktop SportSwitcher */}
-            <div className="hidden xl:block">
-              <SportSwitcher size="sm" layoutId="header-sport-pill" />
-            </div>
+          {/* Non-Clipped 5-League Switcher (Single responsive DOM instance, fits cleanly in 1 row at 390px!) */}
+          <div className="flex min-w-0 flex-1 items-center justify-center lg:flex-none">
+            <SportSwitcher
+              size="responsive"
+              layoutId="header-sport-pill"
+            />
+          </div>
 
-            {/* Live Bankroll & ROI Ticker */}
-            <Link
-              href="/portfolio"
-              className="telemetry-focus hidden items-center gap-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 transition-colors hover:border-[var(--border-strong)] sm:inline-flex"
-              aria-label="Active Bankroll and ROI Telemetry"
+          {/* Right Controls: Quick 1U Unit Selector + Live ROI (xl) + Ops Pulse */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Quick 1U Unit Size Pill */}
+            <button
+              type="button"
+              onClick={cycleUnitDollars}
+              data-testid="unit-size-pill"
+              aria-label={`Unit size ${unitDollars} dollars. Click to cycle unit size.`}
+              title={`1U = $${unitDollars} (click to cycle $25 / $50 / $100 / $250)`}
+              className="telemetry-focus inline-flex h-7 items-center gap-1 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] font-bold tabular-nums text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] sm:h-8 sm:px-2.5"
             >
-              <div className="leading-none">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                  BANKROLL
-                </div>
-                <MetricTicker
-                  value={kpis?.bankroll_reference ?? 10000}
-                  format={(v) => formatCurrency(v, 0)}
-                  className="text-xs font-semibold text-[var(--text-primary)]"
-                />
-              </div>
-              <span className="h-5 w-px bg-[var(--border-hairline)]" aria-hidden="true" />
-              <div className="leading-none">
-                <div className="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+              <span className="text-[var(--accent-primary)]">1U</span>
+              <span className="hidden xs:inline sm:inline text-[var(--text-secondary)]">
+                ${unitDollars}
+              </span>
+            </button>
+
+            {/* Compact Realized ROI Link on Wide Desktop */}
+            {kpis && (
+              <Link
+                href="/portfolio"
+                className="telemetry-focus hidden items-center gap-1.5 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] tabular-nums transition-colors hover:border-[var(--border-strong)] xl:inline-flex"
+                aria-label="Realized Portfolio ROI"
+              >
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                   ROI
-                </div>
+                </span>
                 <MetricTicker
-                  value={kpis?.roi_pct ?? 0}
+                  value={kpis.roi_pct}
                   decimals={1}
                   suffix="%"
                   signed
                   colorBySign
-                  className="text-xs font-bold"
+                  className="font-bold"
                 />
-              </div>
-            </Link>
+              </Link>
+            )}
 
-            {/* Pipeline Status Pill -> OpsDrawer */}
+            {/* Ops Status Pulse Trigger */}
             <button
               type="button"
               onClick={() => setOpsOpen(true)}
               data-testid="ops-drawer-trigger"
               aria-label="Open Autonomous Pipeline Status Drawer"
-              className="telemetry-focus inline-flex h-8 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-white/25"
+              className="telemetry-focus inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 font-mono text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-white/30 sm:h-8 sm:px-2.5"
             >
               <span className="relative flex h-2 w-2" aria-hidden="true">
                 <span
@@ -274,82 +273,40 @@ export function AppShell({ children }: AppShellProps) {
                 />
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", healthColor)} />
               </span>
-              <span className="hidden xs:inline sm:inline">
-                {activeMode === "api" ? "LIVE API" : "STATIC"}
+              <span className="hidden md:inline">
+                {activeMode === "api" ? "LIVE" : "SNAP"}
               </span>
-              <Activity className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <Activity className="hidden h-3.5 w-3.5 text-[var(--accent-primary)] sm:block" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Tablet/Mobile League Switcher + Mobile Primary Nav Strip (Zero Horizontal Overflow at 390px) */}
-        <div className="border-t border-[var(--border-subtle)] bg-[#070A11]/90 px-3 py-2 xl:hidden">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:px-3">
-            <div className="flex w-full justify-center sm:w-auto sm:justify-start">
-              <SportSwitcher
-                size="sm"
-                layoutId="subbar-sport-pill"
-                className="max-w-full"
-              />
-            </div>
-
-            {kpis && (
-              <div className="hidden items-center gap-2 font-mono text-[11px] tabular-nums text-[var(--text-secondary)] sm:flex lg:hidden">
-                <span>ROI:</span>
-                <MetricTicker value={kpis.roi_pct} decimals={1} suffix="%" signed colorBySign />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Mobile 5-Route Compact Bar (< lg) */}
-        <nav
-          aria-label="Mobile navigation"
-          className="grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[#06080D]/95 lg:hidden"
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = item.match(pathname);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "telemetry-focus flex flex-col items-center justify-center gap-0.5 py-2 font-mono text-[10px] transition-colors",
-                  active
-                    ? "border-t-2 border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
-                    : "border-t-2 border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    active ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"
-                  )}
-                />
-                <span className="truncate">{item.shortLabel}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Pinpoint 2px Active League Editorial Rule */}
+        <div
+          aria-hidden="true"
+          className="h-[2px] w-full transition-colors duration-300"
+          style={{
+            background:
+              "linear-gradient(90deg, var(--accent-primary) 0%, rgba(var(--accent-primary-rgb), 0.35) 45%, transparent 100%)",
+          }}
+        />
       </header>
 
-      {/* Main Content Canvas */}
+      {/* Main Content Canvas (bottom clearance on mobile/tablet for floating dock) */}
       <main
         id="main-content"
-        className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-3 py-4 pb-28 sm:px-6 sm:py-6 lg:px-8 lg:py-7 lg:pb-12"
       >
         {children}
       </main>
 
       {/* Editorial Footer */}
-      <footer className="mt-12 border-t border-[var(--border-hairline)] bg-[#070A11]/80">
+      <footer className="relative z-10 mt-8 border-t border-[var(--border-hairline)] bg-[#07080B]/90 pb-24 lg:pb-8">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-base text-[var(--text-primary)]">
-                {BRAND.name} {BRAND.version}
+              <span className="font-display text-lg font-extrabold tracking-wide text-[var(--text-primary)]">
+                {BRAND.name}
               </span>
               <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent-primary)]">
                 {BRAND.guardrailSummary}
@@ -363,7 +320,7 @@ export function AppShell({ children }: AppShellProps) {
 
           <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-[var(--text-muted)]">
             <Link href="/deck" className="hover:text-[var(--text-primary)]">
-              Swipe Deck
+              Deck
             </Link>
             <Link href="/stories" className="hover:text-[var(--text-primary)]">
               Stories
@@ -385,6 +342,51 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </footer>
 
+      {/* Floating Translucent 5-Tab Mobile/Tablet Bottom Dock (Safe-Area Padded) */}
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden"
+        data-testid="mobile-floating-dock"
+      >
+        <nav
+          aria-label="Mobile navigation dock"
+          className="pointer-events-auto grid w-full max-w-[460px] grid-cols-5 items-center gap-0.5 rounded-[10px] border border-[var(--border-strong)] bg-[#0B0D13]/92 p-1 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.92)] backdrop-blur-xl"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = item.match(pathname);
+            const Icon = item.icon;
+            const activeInk = sport === "mlb" ? "#FFFFFF" : "#090A0D";
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                data-testid={`dock-link-${item.shortLabel.toLowerCase()}`}
+                className={cn(
+                  "telemetry-focus relative flex flex-col items-center justify-center gap-0.5 rounded-[7px] py-1.5 transition-colors",
+                  active
+                    ? ""
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+                )}
+                style={active ? { color: activeInk } : undefined}
+              >
+                {active && (
+                  <m.span
+                    layoutId="mobile-dock-active-pill"
+                    transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                    className="absolute inset-0 rounded-[7px]"
+                    style={{ backgroundColor: "var(--accent-primary)" }}
+                  />
+                )}
+                <Icon className="relative z-[1] h-4 w-4" />
+                <span className="relative z-[1] font-display text-[11px] font-bold uppercase tracking-wider leading-none">
+                  {item.shortLabel}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
       {/* Global Slide-Over Ops Drawer */}
       <OpsDrawer
         open={opsOpen}
@@ -393,5 +395,13 @@ export function AppShell({ children }: AppShellProps) {
         onStatusUpdated={setOpsStatus}
       />
     </div>
+  );
+}
+
+export function AppShell({ children }: AppShellProps) {
+  return (
+    <TeamAuraProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </TeamAuraProvider>
   );
 }

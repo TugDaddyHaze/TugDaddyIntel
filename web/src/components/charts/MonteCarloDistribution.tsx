@@ -14,6 +14,7 @@ import {
   cn,
   formatAmericanOdds,
   formatCurrency,
+  formatGuardrailCap,
   formatPct,
   formatUnits,
 } from "@/design-system";
@@ -366,17 +367,18 @@ export function MonteCarloDistribution({
 
           <div
             ref={ref}
-            className="relative w-full"
+            className="relative w-full overflow-hidden"
             onMouseLeave={() => setHoveredBinIdx(null)}
           >
             {plotData ? (
               <svg
-                width={width}
+                width="100%"
                 height={chartHeight}
                 viewBox={`0 0 ${width} ${chartHeight}`}
+                preserveAspectRatio="xMidYMid meet"
                 role="img"
                 aria-label="Monte Carlo joint leg hits density comparing Independent versus Correlated Copula distributions"
-                className="block overflow-hidden"
+                className="block w-full max-w-full overflow-hidden"
               >
                 <defs>
                   <linearGradient
@@ -527,44 +529,55 @@ export function MonteCarloDistribution({
                     </g>
                   )}
 
-                  {/* X-Axis Labels & Hover Hit Columns */}
-                  {plotData.bins.map((bin, idx) => {
-                    const x = plotData.xScale(idx);
-                    const stride = Math.max(
-                      1,
-                      Math.ceil(plotData.bins.length / 7)
-                    );
-                    const showLabel =
-                      idx % stride === 0 || idx === plotData.bins.length - 1;
-                    const hitWidth =
-                      innerWidth / Math.max(plotData.bins.length, 1);
+                  {/* X-Axis Labels & Hover Hit Columns (Evenly-spaced index set prevents endpoint overlap!) */}
+                  {(() => {
+                    const nBins = plotData.bins.length;
+                    const desiredCount = width < 460 ? 4 : 5;
+                    const visibleIndices = new Set<number>();
+                    if (nBins <= desiredCount) {
+                      for (let i = 0; i < nBins; i += 1) visibleIndices.add(i);
+                    } else {
+                      for (let k = 0; k < desiredCount; k += 1) {
+                        visibleIndices.add(
+                          Math.round((k * (nBins - 1)) / (desiredCount - 1))
+                        );
+                      }
+                    }
 
-                    return (
-                      <g key={`x-${bin.label}-${idx}`}>
-                        {showLabel && (
-                          <text
-                            x={x}
-                            y={innerHeight + 18}
-                            textAnchor="middle"
-                            fontSize={10}
-                            fill="#9AA4B2"
-                            className="font-mono tabular-nums"
-                          >
-                            {bin.label}
-                          </text>
-                        )}
-                        <rect
-                          x={x - hitWidth / 2}
-                          y={0}
-                          width={hitWidth}
-                          height={innerHeight}
-                          fill="transparent"
-                          className="cursor-crosshair"
-                          onMouseEnter={() => setHoveredBinIdx(idx)}
-                        />
-                      </g>
-                    );
-                  })}
+                    return plotData.bins.map((bin, idx) => {
+                      const x = plotData.xScale(idx);
+                      const showLabel = visibleIndices.has(idx);
+                      const hitWidth = innerWidth / Math.max(nBins, 1);
+                      const isFirst = idx === 0;
+                      const isLast = idx === nBins - 1;
+
+                      return (
+                        <g key={`x-${bin.label}-${idx}`}>
+                          {showLabel && (
+                            <text
+                              x={x}
+                              y={innerHeight + 18}
+                              textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
+                              fontSize={width < 420 ? 9 : 10}
+                              fill="#9AA4B2"
+                              className="font-mono tabular-nums"
+                            >
+                              {bin.label}
+                            </text>
+                          )}
+                          <rect
+                            x={x - hitWidth / 2}
+                            y={0}
+                            width={hitWidth}
+                            height={innerHeight}
+                            fill="transparent"
+                            className="cursor-crosshair"
+                            onMouseEnter={() => setHoveredBinIdx(idx)}
+                          />
+                        </g>
+                      );
+                    });
+                  })()}
                 </Group>
               </svg>
             ) : (
@@ -726,7 +739,7 @@ export function MonteCarloDistribution({
                 size="xs"
                 icon={<ShieldAlert className="h-3 w-3" />}
               >
-                {cap}
+                {formatGuardrailCap(cap)}
               </Badge>
             ))}
           </div>

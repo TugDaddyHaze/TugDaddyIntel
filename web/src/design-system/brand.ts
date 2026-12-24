@@ -2,9 +2,12 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type {
   ConvictionTier,
+  GameWeatherTelemetry,
   LeagueId,
   PortfolioTier,
+  RosterStatus,
   SportFilter,
+  SportsbookId,
   SwipeCardCategory,
   WeatherSeverity,
 } from "@contracts/types";
@@ -126,17 +129,17 @@ export const SPORT_META: Readonly<Record<SportFilter, SportMeta>> = {
 } as const;
 
 export const BRAND = {
-  name: "TugDaddyBets",
-  shortName: "TDB",
-  tagline: "Autonomous Multi-Sport Quant Intelligence & Interactive Media",
-  subtitle: "Obsidian Telemetry · Correlated Parlay Lab · 70/30 High-Floor Portfolio",
+  name: "TugDaddyIntel",
+  shortName: "TDI",
+  tagline: "Autonomous Multi-Sport Quant Intelligence & Editorial Magazine",
+  subtitle: "Editorial Sportsbook Magazine · Correlated Parlay Lab · 70/30 High-Floor Portfolio",
   version: "v2.0",
-  themeName: "Obsidian Telemetry",
+  themeName: "Editorial Sportsbook Magazine",
   defaultGithubActionsUrl:
     process.env.NEXT_PUBLIC_GITHUB_ACTIONS_URL ||
     "https://github.com/tugdaddybets/sports-intel/actions",
-  portfolioProfile: "70/30 HIGH-FLOOR",
-  guardrailSummary: "70/30 HIGH-FLOOR · MAX 1 PARLAY/PLAYER",
+  portfolioProfile: "70/30 High-Floor",
+  guardrailSummary: "70/30 High-Floor · Max 1 Parlay/Player",
   caps: {
     singlePlayPct: 3.0,
     gameExposurePct: 5.0,
@@ -343,3 +346,167 @@ export function deriveWeatherSeverity(
   if (riskScore <= 80) return "high";
   return "severe";
 }
+
+const KNOWN_INDOOR_VENUES: readonly string[] = [
+  "ford field",
+  "sofi stadium",
+  "at&t stadium",
+  "u.s. bank stadium",
+  "us bank stadium",
+  "lucas oil stadium",
+  "allegiant stadium",
+  "caesars superdome",
+  "superdome",
+  "mercedes-benz stadium",
+  "state farm stadium",
+  "nrg stadium",
+  "tropicana field",
+  "rogers centre",
+  "globe life field",
+  "loandepot park",
+  "chase field",
+  "minute maid park",
+  "american family field",
+  "arena",
+  "garden",
+  "center",
+  "centre",
+  "coliseum",
+];
+
+/**
+ * Strictly enforce ZERO indoor weather badges:
+ * Always hides weather telemetry for NBA, NHL, domed/closed-roof stadiums,
+ * or indoor venues — only outdoor NFL and outdoor MLB venues qualify.
+ */
+export function isOutdoorWeatherEligible(
+  leagueId?: LeagueId | SportFilter | null,
+  telemetry?: GameWeatherTelemetry | null,
+  venue?: string | null,
+  severity?: WeatherSeverity | null
+): boolean {
+  if (leagueId === "nba" || leagueId === "nhl") return false;
+  if (telemetry) {
+    if (
+      telemetry.roof_type === "dome" ||
+      telemetry.roof_type === "retractable_closed" ||
+      telemetry.severity === "dome"
+    ) {
+      return false;
+    }
+    if (telemetry.condition.toLowerCase().includes("dome") || telemetry.condition.toLowerCase().includes("indoor")) {
+      return false;
+    }
+  }
+  if (severity === "dome") return false;
+  if (venue) {
+    const v = venue.toLowerCase();
+    if (KNOWN_INDOOR_VENUES.some((k) => v.includes(k))) return false;
+  }
+  return true;
+}
+
+/** Translate raw engine guardrail cap codes into clean editorial sportsbook labels (ZERO raw enums). */
+export function formatGuardrailCap(raw: string): string {
+  const upper = raw.trim().toUpperCase();
+  if (!upper) return "Risk Guardrail";
+  if (upper.startsWith("SINGLE_PLAY_CAP")) {
+    const match = raw.match(/([\d.]+%)/);
+    return match ? `${match[1]} Single Cap` : "3% Single Cap";
+  }
+  if (upper.startsWith("TIER3_LONGSHOT_CAP") || upper.includes("LONGSHOT_CAP")) {
+    const match = raw.match(/([\d.]+%)/);
+    return match ? `${match[1]} Tail Cap` : "0.75% Tail Cap";
+  }
+  if (upper.startsWith("GAME_EXPOSURE_CAP") || upper.includes("GAME_CAP")) {
+    const match = raw.match(/([\d.]+%)/);
+    return match ? `${match[1]} Game Cap` : "5% Game Cap";
+  }
+  if (upper.startsWith("SLATE_EXPOSURE_CAP") || upper.includes("SLATE_CAP")) {
+    const match = raw.match(/([\d.]+%)/);
+    return match ? `${match[1]} Slate Cap` : "18% Slate Cap";
+  }
+  if (upper.includes("TIER_ALLOCATION_PROFILE")) {
+    return "70/30 Risk Split";
+  }
+  if (upper.includes("NON_POSITIVE_EV") || upper.includes("ZERO_STAKE")) {
+    return "No Stake (−EV)";
+  }
+  if (upper.includes("ROSTER_OUT") || upper.includes("OUT_ZEROED")) {
+    return "Player Out · Zeroed";
+  }
+  if (upper.includes("MAX_PARLAY")) {
+    return "Max 1 Parlay / Player";
+  }
+  return raw
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+/** Normalize editorial desk bylines so the live display brand always reads TugDaddyIntel. */
+export function formatAuthorPersona(persona: string): string {
+  return persona.replace(/TugDaddyBets/gi, BRAND.name);
+}
+
+/** Clean human-readable roster status label (never prints ACTIVE_VERIFIED). */
+export function formatRosterStatus(status: RosterStatus): string {
+  switch (status) {
+    case "ACTIVE_VERIFIED":
+      return "Active";
+    case "QUESTIONABLE":
+      return "Questionable";
+    case "OUT":
+      return "Out";
+  }
+}
+
+export function formatBookShortCode(book: SportsbookId): string {
+  switch (book) {
+    case "fanduel":
+      return "FD";
+    case "draftkings":
+      return "DK";
+    case "hardrock":
+      return "HR";
+    case "betmgm":
+      return "MGM";
+  }
+}
+
+export interface PortfolioGradeResult {
+  grade: "A+" | "A" | "A-" | "B+" | "B" | "B-" | "C+";
+  score: number;
+  label: string;
+  color: string;
+}
+
+/** Compute bold v2.0.0 Portfolio Quant Rating letter grade from live slate EV, Brier, CLV & cap discipline. */
+export function computePortfolioGrade(params: {
+  expectedEvPct: number;
+  brierScore: number;
+  avgClvPct: number;
+  exposurePct: number;
+  maxCapPct?: number;
+}): PortfolioGradeResult {
+  const maxCap = params.maxCapPct ?? BRAND.caps.slateExposurePct;
+  let pts = 72;
+  pts += Math.min(14, Math.max(-8, params.expectedEvPct * 1.45));
+  pts += Math.min(8, Math.max(-6, (0.24 - params.brierScore) * 90));
+  pts += Math.min(6, Math.max(-5, params.avgClvPct * 2.2));
+  if (params.exposurePct <= maxCap + 0.05 && params.exposurePct >= 4) {
+    pts += 4;
+  } else if (params.exposurePct > maxCap + 0.5) {
+    pts -= 8;
+  }
+  const score = Math.round(Math.max(60, Math.min(99, pts)));
+
+  if (score >= 94) return { grade: "A+", score, label: "Institutional Edge", color: "#10B981" };
+  if (score >= 89) return { grade: "A", score, label: "High-Floor Alpha", color: "#10B981" };
+  if (score >= 85) return { grade: "A-", score, label: "Sharp Allocation", color: "#34D399" };
+  if (score >= 80) return { grade: "B+", score, label: "Balanced Edge", color: "#EAB308" };
+  if (score >= 75) return { grade: "B", score, label: "Solid Floor", color: "#F59E0B" };
+  if (score >= 70) return { grade: "B-", score, label: "Watch Variance", color: "#F97316" };
+  return { grade: "C+", score, label: "Trim Exposure", color: "#F43F5E" };
+}
+

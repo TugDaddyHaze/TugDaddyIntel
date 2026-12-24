@@ -168,13 +168,14 @@ export function ScrollytellingChartStage({
   const accentPrimary = sportMeta.primary;
   const accentSecondary = sportMeta.secondary;
 
-  const height = compact ? 210 : width < 460 ? 270 : 340;
+  const isNarrow = width < 460;
+  const height = compact ? 228 : isNarrow ? 286 : 340;
   const margin =
     directive.chart_type === "split_bar"
-      ? { top: 18, right: 44, bottom: 32, left: compact ? 84 : 118 }
+      ? { top: 20, right: 58, bottom: 34, left: isNarrow ? 112 : compact ? 104 : 136 }
       : directive.chart_type === "correlation_heatmap"
-        ? { top: 44, right: 16, bottom: 20, left: compact ? 68 : 96 }
-        : { top: 20, right: 20, bottom: 40, left: 48 };
+        ? { top: 52, right: 16, bottom: 20, left: isNarrow ? 94 : compact ? 86 : 110 }
+        : { top: 28, right: 22, bottom: 42, left: isNarrow ? 46 : 52 };
 
   const innerWidth = Math.max(150, width - margin.left - margin.right);
   const innerHeight = Math.max(120, height - margin.top - margin.bottom);
@@ -233,12 +234,12 @@ export function ScrollytellingChartStage({
 
       return (
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block overflow-hidden"
+          className="block w-full max-w-full overflow-hidden"
         >
           <Group left={margin.left} top={margin.top}>
             {/* Gridlines */}
@@ -365,19 +366,26 @@ export function ScrollytellingChartStage({
                           : { type: "spring", stiffness: 220, damping: 26 }
                       }
                     />
-                    {highlighted && !compact && (
-                      <text
-                        x={cx}
-                        y={cy - radius - 6}
-                        textAnchor="middle"
-                        fontSize={10}
-                        fontWeight={600}
-                        fill="#F3F5F8"
-                        className="pointer-events-none font-mono"
-                      >
-                        {pt.label}
-                      </text>
-                    )}
+                    {highlighted &&
+                      !compact &&
+                      !directive.annotation_callouts.some(
+                        (ann) =>
+                          ann.label.toLowerCase().includes(pt.label.toLowerCase()) ||
+                          (Math.abs(xScale(ann.x) - cx) < 18 &&
+                            Math.abs(yScale(ann.y) - cy) < 18)
+                      ) && (
+                        <text
+                          x={cx}
+                          y={cy - radius - 6}
+                          textAnchor="middle"
+                          fontSize={10}
+                          fontWeight={600}
+                          fill="#F3F5F8"
+                          className="pointer-events-none font-mono"
+                        >
+                          {pt.label}
+                        </text>
+                      )}
                   </g>
                 );
               })}
@@ -391,7 +399,7 @@ export function ScrollytellingChartStage({
               accentPrimary={accentPrimary}
             />
 
-            {/* Axis Titles */}
+            {/* Axis Titles (Width-clamped horizontal Y-Axis Header prevents both rotated & right-edge clipping!) */}
             <text
               x={innerWidth / 2}
               y={innerHeight + 34}
@@ -400,22 +408,23 @@ export function ScrollytellingChartStage({
               fill="#9AA4B2"
               className="font-mono uppercase tracking-wider"
             >
-              {directive.x_label.length > 42
-                ? `${directive.x_label.slice(0, 41)}…`
+              {directive.x_label.length > Math.max(20, Math.floor(innerWidth / 6.5))
+                ? `${directive.x_label.slice(0, Math.max(19, Math.floor(innerWidth / 6.5) - 1))}…`
                 : directive.x_label}
             </text>
             <text
-              x={-innerHeight / 2}
-              y={-36}
-              transform="rotate(-90)"
-              textAnchor="middle"
+              x={0}
+              y={-12}
+              textAnchor="start"
               fontSize={9.5}
+              fontWeight={600}
               fill="#9AA4B2"
               className="font-mono uppercase tracking-wider"
             >
               <title>{directive.y_label}</title>
-              {directive.y_label.length > (compact ? 18 : 26)
-                ? `${directive.y_label.slice(0, compact ? 17 : 25)}…`
+              ↑{" "}
+              {directive.y_label.length > Math.max(18, Math.floor(innerWidth / 6.4))
+                ? `${directive.y_label.slice(0, Math.max(17, Math.floor(innerWidth / 6.4) - 1))}…`
                 : directive.y_label}
             </text>
           </Group>
@@ -467,12 +476,12 @@ export function ScrollytellingChartStage({
 
       return (
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <defs>
             <linearGradient
@@ -642,12 +651,12 @@ export function ScrollytellingChartStage({
 
       return (
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <Group left={margin.left} top={margin.top}>
             {directive.reference_line_x !== null &&
@@ -771,12 +780,12 @@ export function ScrollytellingChartStage({
 
       return (
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={directive.title}
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <Group left={margin.left} top={margin.top}>
             {cols.map((col, cIdx) => (
@@ -874,12 +883,12 @@ export function ScrollytellingChartStage({
 
     return (
       <svg
-        width={width}
+        width="100%"
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={directive.title}
-        className="block overflow-visible"
+        className="block w-full max-w-full overflow-visible"
       >
         <Group left={margin.left} top={margin.top}>
           {xScale.ticks(4).map((t) => (
@@ -925,6 +934,12 @@ export function ScrollytellingChartStage({
             const barW = Math.max(2, Math.abs(valX - zeroX));
             const highlighted = isPointHighlighted(pt, highlightSet);
             const dimmed = hasAnyHighlight && !highlighted;
+            const formattedVal = formatCompactNum(pt.y);
+            const pillW = Math.max(28, formattedVal.length * 6.5 + 10);
+            const pillH = 16;
+            const pillX =
+              pt.y >= 0 ? valX + 5 : valX - 5 - pillW;
+            const pillY = topY + barH / 2 - pillH / 2;
 
             return (
               <g
@@ -966,17 +981,27 @@ export function ScrollytellingChartStage({
                   }}
                   transition={{ type: "spring", stiffness: 210, damping: 26 }}
                 />
+                {/* Opaque dark pill prevents reference_line_y dashed stroke from slicing numeric labels */}
+                <rect
+                  x={pillX}
+                  y={pillY}
+                  width={pillW}
+                  height={pillH}
+                  rx={3}
+                  fill="#090A0D"
+                  fillOpacity={0.92}
+                />
                 <text
-                  x={valX + (pt.y >= 0 ? 6 : -6)}
+                  x={pillX + pillW / 2}
                   y={topY + barH / 2}
-                  textAnchor={pt.y >= 0 ? "start" : "end"}
+                  textAnchor="middle"
                   dominantBaseline="central"
                   fontSize={10}
                   fontWeight={600}
                   fill={dimmed ? "#647084" : "#F3F5F8"}
                   className="font-mono tabular-nums"
                 >
-                  {formatCompactNum(pt.y)}
+                  {formattedVal}
                 </text>
               </g>
             );

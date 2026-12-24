@@ -8,17 +8,44 @@ export {
   SWIPE_CATEGORY_META,
   WEATHER_SEVERITY_META,
   cn,
+  computePortfolioGrade,
   deriveWeatherSeverity,
   formatAmericanOdds,
+  formatAuthorPersona,
+  formatBookShortCode,
   formatCurrency,
+  formatGuardrailCap,
   formatPct,
+  formatRosterStatus,
   formatUnits,
   getSportMeta,
+  isOutdoorWeatherEligible,
   type ConvictionTierMeta,
+  type PortfolioGradeResult,
   type SportMeta,
   type SportPalette,
   type WeatherSeverityMeta,
 } from "./brand";
+
+export {
+  ALL_TEAM_PALETTES,
+  MLB_TEAMS,
+  NBA_TEAMS,
+  NEUTRAL_EDITORIAL_PALETTE,
+  NFL_TEAMS,
+  NHL_TEAMS,
+  getPlayerMonogram,
+  getTeamPalette,
+  type TeamColorPalette,
+} from "./teamColors";
+
+export {
+  LivingSportBackdrop,
+  ScrollDepthCard,
+  TeamAuraProvider,
+  useTeamAura,
+  type ScrollDepthCardProps,
+} from "./motion";
 
 export {
   SportThemeProvider,
@@ -35,6 +62,7 @@ export {
   ModelModeToggle,
   Sparkline,
   SportSwitcher,
+  TeamMonogramBadge,
   TelemetryPanel,
   WeatherGaugeBadge,
   type BadgeProps,
@@ -44,6 +72,7 @@ export {
   type ModelModeToggleProps,
   type SparklineProps,
   type SportSwitcherProps,
+  type TeamMonogramBadgeProps,
   type TelemetryPanelProps,
   type WeatherGaugeBadgeProps,
 } from "./primitives";

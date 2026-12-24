@@ -14,13 +14,14 @@ import {
 } from "lucide-react";
 import type { ScrollytellingArticle } from "@contracts/types";
 import {
-  Badge,
   Button,
   SPORT_META,
-  TelemetryPanel,
+  TeamMonogramBadge,
   cn,
   formatAmericanOdds,
+  formatAuthorPersona,
   formatPct,
+  getTeamPalette,
   useSportTheme,
 } from "@/design-system";
 import { ScrollytellingChartStage } from "@/components/charts";
@@ -109,7 +110,7 @@ export function ScrollytellingReaderView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
-  const [mobileChartExpanded, setMobileChartExpanded] = useState(true);
+  const [mobileChartExpanded, setMobileChartExpanded] = useState(false);
 
   const stepRefs = useRef<Array<HTMLElement | null>>([]);
 
@@ -260,75 +261,98 @@ export function ScrollytellingReaderView() {
         </div>
       </div>
 
-      {/* Editorial Hero Header */}
-      <header className="space-y-4 border-b border-[var(--border-hairline)] pb-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="league" league={article.league_id} size="sm">
-            {leagueMeta.shortLabel} INVESTIGATION
-          </Badge>
-          <Badge variant="default" size="xs">
-            {article.week_or_slate} · Season {article.season}
-          </Badge>
-          <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-            <Clock className="h-3.5 w-3.5" />
-            {article.reading_time_min} min read
+      {/* Direction B Athletic Poster Hero Header */}
+      <header className="space-y-4 overflow-hidden rounded-[6px] border-2 border-[var(--border-strong)] bg-[#101218] shadow-[6px_6px_0_rgba(0,0,0,0.48)]">
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider"
+          style={{
+            backgroundColor: leagueMeta.primary,
+            color: article.league_id === "mlb" ? "#FFFFFF" : "#090A0D",
+          }}
+        >
+          <span>
+            {leagueMeta.shortLabel} INVESTIGATION · {article.week_or_slate} · SEASON{" "}
+            {article.season}
           </span>
-          <span className="font-mono text-xs text-[var(--text-muted)]">
-            By {article.author_persona}
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <Clock className="h-3.5 w-3.5" />
+            {article.reading_time_min} MIN · BY{" "}
+            {formatAuthorPersona(article.author_persona).toUpperCase()}
           </span>
         </div>
 
-        <h1 className="max-w-4xl font-display text-3xl leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-5xl">
-          {article.title}
-        </h1>
+        <div className="space-y-4 p-5 sm:p-6">
+          <h1 className="max-w-4xl font-display text-3xl font-extrabold leading-[0.96] tracking-tight text-[var(--text-primary)] sm:text-5xl">
+            {article.title}
+          </h1>
 
-        <p className="max-w-3xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-          {article.dek}
-        </p>
+          <p className="max-w-3xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+            {article.dek}
+          </p>
 
-        <blockquote className="max-w-3xl rounded-r-xl border-l-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] px-4 py-3 text-sm italic leading-relaxed text-[var(--text-primary)]">
-          “{article.hero_thesis}”
-        </blockquote>
+          <blockquote
+            className="max-w-3xl border-l-4 bg-[#07080B] px-4 py-3 text-sm font-medium leading-relaxed text-[var(--text-primary)]"
+            style={{ borderColor: leagueMeta.primary }}
+          >
+            “{article.hero_thesis}”
+          </blockquote>
 
-        {article.key_stat_badges.length > 0 && (
-          <div className="flex flex-wrap gap-2.5 pt-1">
-            {article.key_stat_badges.map((stat) => (
-              <div
-                key={`${stat.label}-${stat.value}`}
-                className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-2"
-              >
-                <div className="font-mono text-[9px] uppercase tracking-widest text-[var(--text-muted)]">
-                  {stat.label}
+          {article.key_stat_badges.length > 0 && (
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              {article.key_stat_badges.map((stat) => (
+                <div
+                  key={`${stat.label}-${stat.value}`}
+                  className="rounded-[4px] border border-white/10 bg-[#07080B] px-3.5 py-2"
+                >
+                  <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+                    {stat.label}
+                  </div>
+                  <div className="mt-0.5 flex items-baseline gap-2 font-mono text-sm font-extrabold tabular-nums text-[var(--text-primary)]">
+                    <span>{stat.value}</span>
+                    {stat.delta && (
+                      <span
+                        className="text-xs font-bold"
+                        style={{ color: leagueMeta.primary }}
+                      >
+                        {stat.delta}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="mt-0.5 flex items-baseline gap-2 font-mono text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                  <span>{stat.value}</span>
-                  {stat.delta && (
-                    <span className="text-xs font-medium text-[var(--accent-primary)]">
-                      {stat.delta}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </header>
 
-      {/* Mobile Smart Pinned & Collapsible Top Chart Stage (< lg) */}
+      {/* Inline Non-Sticky Chart Preview on Mobile (< lg) so readers see data immediately without sticky occlusion */}
+      {activeStep && !mobileChartExpanded && (
+        <div className="lg:hidden">
+          <ScrollytellingChartStage
+            directive={activeStep.chart_directive}
+            sport={article.league_id}
+            stepIndex={activeStepIndex}
+            totalSteps={article.steps.length}
+            compact
+          />
+        </div>
+      )}
+
+      {/* Mobile Compact Sticky Chapter Switcher & Optional Pinned Chart Drawer (< lg) */}
       {activeStep && (
-        <div className="sticky top-[106px] z-30 lg:hidden">
-          <div className="rounded-2xl border border-[var(--border-strong)] bg-[#0A0E17]/95 p-2.5 shadow-2xl backdrop-blur-lg">
+        <div className="sticky top-[54px] z-30 lg:hidden">
+          <div className="rounded-[6px] border-2 border-[var(--border-strong)] bg-[#090A0D]/95 p-2 shadow-2xl backdrop-blur-lg">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto">
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
                 {article.steps.map((step, idx) => (
                   <button
                     key={step.step_index}
                     type="button"
                     onClick={() => jumpToStep(idx)}
                     className={cn(
-                      "shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] tabular-nums transition-colors",
+                      "shrink-0 rounded-[4px] px-2.5 py-0.5 font-mono text-[10px] font-bold tabular-nums transition-colors",
                       idx === activeStepIndex
-                        ? "bg-[var(--accent-primary)] font-semibold text-[#06080D]"
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
                         : "bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
                     )}
                   >
@@ -339,16 +363,16 @@ export function ScrollytellingReaderView() {
               <button
                 type="button"
                 onClick={() => setMobileChartExpanded((prev) => !prev)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[10px] text-[var(--text-primary)]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-1 font-mono text-[10px] font-bold text-[var(--text-primary)]"
               >
                 {mobileChartExpanded ? (
                   <>
-                    <span>Hide Chart</span>
+                    <span>Hide Pin</span>
                     <ChevronUp className="h-3 w-3" />
                   </>
                 ) : (
                   <>
-                    <span>Show Chart</span>
+                    <span>Pin Chart</span>
                     <ChevronDown className="h-3 w-3" />
                   </>
                 )}
@@ -382,9 +406,9 @@ export function ScrollytellingReaderView() {
                 type="button"
                 onClick={() => jumpToStep(idx)}
                 className={cn(
-                  "telemetry-focus rounded-full border px-2.5 py-1 font-mono text-[10px] tabular-nums transition-colors",
+                  "telemetry-focus rounded-[4px] border px-2.5 py-1 font-mono text-[10px] font-bold tabular-nums transition-colors",
                   idx === activeStepIndex
-                    ? "border-[var(--accent-border)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]"
                     : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 )}
               >
@@ -405,14 +429,14 @@ export function ScrollytellingReaderView() {
                 data-testid={`story-step-${idx}`}
                 onClick={() => setActiveStepIndex(idx)}
                 className={cn(
-                  "cursor-pointer rounded-2xl border p-5 transition-all duration-300 sm:p-6 lg:min-h-[42vh]",
+                  "cursor-pointer rounded-[6px] border-2 p-5 transition-all duration-300 sm:p-6 lg:min-h-[42vh]",
                   isActive
-                    ? "border-[var(--accent-border)] bg-[var(--bg-surface)] shadow-[0_18px_48px_-20px_rgba(0,0,0,0.85)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-surface)]/55 opacity-75 hover:opacity-100"
+                    ? "border-[var(--border-strong)] border-l-4 border-l-[var(--accent-primary)] bg-[#101218] shadow-[6px_6px_0_rgba(0,0,0,0.48)]"
+                    : "border-[var(--border-hairline)] bg-[#101218]/65 opacity-75 hover:opacity-100"
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent-primary)]">
                     CHAPTER {String(idx + 1).padStart(2, "0")} · {step.chapter_kicker}
                   </span>
                   {isActive && (
@@ -420,7 +444,7 @@ export function ScrollytellingReaderView() {
                   )}
                 </div>
 
-                <h2 className="mt-2 font-display text-2xl leading-snug text-[var(--text-primary)] sm:text-3xl">
+                <h2 className="mt-2 font-display text-2xl font-extrabold leading-tight text-[var(--text-primary)] sm:text-3xl">
                   {step.heading}
                 </h2>
 
@@ -429,7 +453,10 @@ export function ScrollytellingReaderView() {
                 </div>
 
                 {step.pull_quote && (
-                  <blockquote className="mt-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-4 font-display text-lg italic leading-snug text-[var(--text-primary)]">
+                  <blockquote
+                    className="mt-5 rounded-[4px] border border-white/10 border-l-4 bg-[#07080B] p-4 font-display text-xl font-bold leading-snug text-[var(--text-primary)]"
+                    style={{ borderLeftColor: leagueMeta.primary }}
+                  >
                     “{step.pull_quote}”
                   </blockquote>
                 )}
@@ -438,9 +465,9 @@ export function ScrollytellingReaderView() {
           })}
         </div>
 
-        {/* Right Sticky Animated Chart Stage (Desktop/Tablet) */}
+        {/* Right Sticky Animated Chart Stage (Desktop) */}
         {activeStep && (
-          <div className="hidden lg:sticky lg:top-24 lg:col-span-7 lg:block">
+          <div className="hidden lg:sticky lg:top-20 lg:col-span-7 lg:block">
             <ScrollytellingChartStage
               directive={activeStep.chart_directive}
               sport={article.league_id}
@@ -451,95 +478,139 @@ export function ScrollytellingReaderView() {
         )}
       </div>
 
-      {/* Bottom "Test This Thesis in Quant Lab" Handoff Card */}
-      <TelemetryPanel
-        as="section"
-        variant="elevated"
-        padding="lg"
-        accentTopBar
-        data-testid="story-quant-handoff-card"
-        className="space-y-4"
-      >
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-          <div className="max-w-2xl space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="accent" size="xs" icon={<Sparkles className="h-3 w-3" />}>
-                ACTIONABLE PORTFOLIO THESIS
-              </Badge>
-              <Badge variant="league" league={article.league_id} size="xs">
-                {article.portfolio_angle.quant_handoff.matchup_label}
-              </Badge>
-            </div>
-            <h2 className="font-display text-2xl text-[var(--text-primary)] sm:text-3xl">
-              Test This Thesis in Quant Lab
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {article.portfolio_angle.thesis_summary}
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-3 font-mono tabular-nums">
-            <div>
-              <div className="text-[9px] uppercase text-[var(--text-muted)]">EXPECTED EV</div>
-              <div
-                className={cn(
-                  "text-lg font-bold",
-                  article.portfolio_angle.expected_ev_pct >= 0
-                    ? "text-emerald-400"
-                    : "text-rose-400"
-                )}
-              >
-                {formatPct(article.portfolio_angle.expected_ev_pct, 1, true)}
-              </div>
-            </div>
-            <span className="h-7 w-px bg-[var(--border-hairline)]" aria-hidden="true" />
-            <div>
-              <div className="text-[9px] uppercase text-[var(--text-muted)]">CORR LIFT</div>
-              <div className="text-lg font-bold text-[var(--accent-primary)]">
-                {formatPct(article.portfolio_angle.correlation_lift_pct, 1, true)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {article.portfolio_angle.quant_handoff.legs.map((leg, idx) => (
-            <div
-              key={`${leg.entity_id}-${leg.stat_key}-${idx}`}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2.5 font-mono text-xs tabular-nums"
-            >
-              <div className="min-w-0">
-                <div className="truncate font-sans text-xs font-semibold text-[var(--text-primary)]">
-                  {leg.entity_name} ({leg.team_abbr})
-                </div>
-                <div className="truncate text-[10px] text-[var(--text-muted)]">
-                  {leg.side.toUpperCase()} {leg.line} {leg.stat_label}
-                </div>
-              </div>
-              <Badge variant="default" size="xs">
-                {formatAmericanOdds(leg.american_odds)}
-              </Badge>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
-          <span className="font-mono text-xs text-[var(--text-muted)]">
-            Pre-loads {article.portfolio_angle.quant_handoff.legs.length} thesis{" "}
-            {article.portfolio_angle.quant_handoff.legs.length === 1 ? "leg" : "legs"} directly
-            into the 25,000-draw Gaussian Copula simulator.
-          </span>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={handleLaunchQuantLab}
-            data-testid="story-simulate-btn"
-            leftIcon={<FlaskConical className="h-4 w-4" />}
+      {/* Bottom Direction B Sculptural Notched "Test This Thesis in Quant Lab" Stub */}
+      {(() => {
+        const handoffLegs = article.portfolio_angle.quant_handoff.legs;
+        const primaryTeam = getTeamPalette(
+          handoffLegs[0]?.team_abbr,
+          article.league_id
+        );
+        return (
+          <section
+            data-testid="story-quant-handoff-card"
+            className="ticket-slip"
           >
-            Simulate Thesis in Quant Lab
-          </Button>
-        </div>
-      </TelemetryPanel>
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+              style={{
+                backgroundColor: primaryTeam.stubBg,
+                color: primaryTeam.textOnStub,
+              }}
+            >
+              <div>
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest opacity-85">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    ACTIONABLE PORTFOLIO THESIS ·{" "}
+                    {article.portfolio_angle.quant_handoff.matchup_label}
+                  </span>
+                </div>
+                <h2 className="mt-0.5 font-display text-2xl font-extrabold leading-none sm:text-3xl">
+                  Test This Thesis in Quant Lab
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-4 rounded-[4px] bg-black/30 px-3.5 py-2 font-mono tabular-nums text-white">
+                <div>
+                  <div className="text-[9px] uppercase opacity-75">EXPECTED EV</div>
+                  <div
+                    className={cn(
+                      "text-base font-extrabold",
+                      article.portfolio_angle.expected_ev_pct >= 0
+                        ? "text-emerald-300"
+                        : "text-rose-300"
+                    )}
+                  >
+                    {formatPct(article.portfolio_angle.expected_ev_pct, 1, true)}
+                  </div>
+                </div>
+                <span className="h-6 w-px bg-white/20" aria-hidden="true" />
+                <div>
+                  <div className="text-[9px] uppercase opacity-75">CORR LIFT</div>
+                  <div className="text-base font-extrabold text-amber-300">
+                    {formatPct(article.portfolio_angle.correlation_lift_pct, 1, true)}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="h-[2px] w-full"
+              style={{ backgroundColor: primaryTeam.secondary }}
+            />
+
+            <div className="space-y-4 p-5">
+              <p className="text-sm leading-relaxed text-[var(--ticket-ink-soft)]">
+                {article.portfolio_angle.thesis_summary}
+              </p>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {handoffLegs.map((leg, idx) => {
+                  const legTeam = getTeamPalette(leg.team_abbr, article.league_id);
+                  return (
+                    <div
+                      key={`${leg.entity_id}-${leg.stat_key}-${idx}`}
+                      className="flex items-center justify-between gap-2 rounded-[4px] border border-[var(--ticket-border)] bg-[var(--ticket-paper-card)] px-3 py-2 font-mono text-xs tabular-nums"
+                      style={{
+                        borderLeftWidth: "3px",
+                        borderLeftColor: legTeam.primary,
+                      }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <TeamMonogramBadge
+                          playerName={leg.entity_name}
+                          teamAbbr={leg.team_abbr}
+                          leagueId={article.league_id}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate font-sans text-xs font-bold text-[var(--ticket-ink)]">
+                            {leg.entity_name}
+                          </div>
+                          <div className="truncate text-[10px] font-semibold text-[var(--ticket-ink-soft)]">
+                            {leg.side.toUpperCase()} {leg.line} {leg.stat_label}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-extrabold text-[var(--ticket-ink)]">
+                        {formatAmericanOdds(leg.american_odds)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="relative py-1">
+                <div
+                  className="ticket-perforation"
+                  style={{ borderTopColor: primaryTeam.secondary }}
+                >
+                  <span className="ticket-notch-l" />
+                  <span className="ticket-notch-r" />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="font-mono text-xs text-[var(--ticket-ink-muted)]">
+                  Pre-loads {handoffLegs.length} thesis{" "}
+                  {handoffLegs.length === 1 ? "leg" : "legs"} directly into the 25,000-draw
+                  Gaussian Copula simulator.
+                </span>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={handleLaunchQuantLab}
+                  data-testid="story-simulate-btn"
+                  leftIcon={<FlaskConical className="h-4 w-4" />}
+                >
+                  Simulate Thesis in Quant Lab
+                </Button>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
     </article>
   );
 }

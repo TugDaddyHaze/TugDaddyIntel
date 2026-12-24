@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { interpolateRgb } from "d3-interpolate";
 
 export interface ContainerSize {
@@ -9,46 +9,70 @@ export interface ContainerSize {
 }
 
 /**
- * Responsive ResizeObserver hook with SSR-safe initial dimensions so SVG charts
- * render immediately on first paint and smoothly adapt to viewport resizes.
+ * Responsive ResizeObserver hook with callback ref so charts mounted
+ * asynchronously (after data loads) immediately measure their real DOM width
+ * instead of staying stuck on SSR fallback dimensions.
  */
 export function useContainerSize<T extends HTMLElement>(
   fallbackWidth = 640,
   fallbackHeight = 340
-): { ref: React.RefObject<T | null>; width: number; height: number } {
-  const ref = useRef<T | null>(null);
+): {
+  ref: (node: T | null) => void;
+  containerRef: React.RefObject<T | null>;
+  width: number;
+  height: number;
+} {
+  const containerRef = useRef<T | null>(null);
+  const observerRef = useRef<ResizeObserver | null>(null);
   const [size, setSize] = useState<ContainerSize>({
     width: fallbackWidth,
     height: fallbackHeight,
   });
 
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-
-    const update = () => {
-      const rect = node.getBoundingClientRect();
-      if (rect.width > 0) {
-        setSize((prev) => {
-          const nextW = Math.round(rect.width);
-          const nextH = rect.height > 0 ? Math.round(rect.height) : prev.height;
-          if (prev.width === nextW && prev.height === nextH) return prev;
-          return { width: nextW, height: nextH };
-        });
-      }
-    };
-
-    update();
-
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      update();
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
+  const measure = useCallback((node: T) => {
+    const rect = node.getBoundingClientRect();
+    if (rect.width > 0) {
+      setSize((prev) => {
+        const nextW = Math.round(rect.width);
+        const nextH = rect.height > 0 ? Math.round(rect.height) : prev.height;
+        if (prev.width === nextW && prev.height === nextH) return prev;
+        return { width: nextW, height: nextH };
+      });
+    }
   }, []);
 
-  return { ref, width: size.width, height: size.height };
+  const ref = useCallback(
+    (node: T | null) => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
+      containerRef.current = node;
+      if (!node) return;
+
+      measure(node);
+
+      if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => {
+          measure(node);
+        });
+        observer.observe(node);
+        observerRef.current = observer;
+      }
+    },
+    [measure]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
+    };
+  }, []);
+
+  return { ref, containerRef, width: size.width, height: size.height };
 }
 
 const NEG_STRONG = "#E11D48";

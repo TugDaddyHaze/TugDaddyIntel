@@ -222,7 +222,7 @@ export function OpsDrawer({
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 360, damping: 36 }}
-            className="telemetry-scrollbar relative z-10 flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-[var(--border-strong)] bg-[#0A0E17] shadow-2xl"
+            className="telemetry-scrollbar relative z-10 flex h-full w-full max-w-lg flex-col overflow-x-hidden overflow-y-auto border-l border-[var(--border-strong)] bg-[#0A0E17] shadow-2xl"
           >
             {/* Header */}
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[#0A0E17]/95 px-5 py-4 backdrop-blur-md">
@@ -369,15 +369,15 @@ export function OpsDrawer({
                     </label>
                   )}
 
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex min-w-0 items-center gap-2">
                     <Button
                       variant="primary"
                       size="sm"
-                      fullWidth
                       loading={triggering}
                       onClick={handleTriggerRefresh}
                       data-testid="ops-trigger-btn"
                       leftIcon={<Play className="h-3.5 w-3.5" />}
+                      className="min-w-0 flex-1"
                     >
                       Run Refresh Cycle
                     </Button>
@@ -387,6 +387,7 @@ export function OpsDrawer({
                       loading={loadingStatus}
                       onClick={() => void fetchLatestStatus()}
                       aria-label="Reload ops status"
+                      className="shrink-0"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>

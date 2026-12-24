@@ -1,6 +1,23 @@
 export { SwipeDeck, type SwipeDeckProps } from "./SwipeDeck";
 
 export {
+  NotchedActionTicket,
+  type NotchedActionTicketProps,
+  type TelemetryLensId,
+} from "./NotchedActionTicket";
+
+export {
+  EdgeSignalField,
+  type EdgeSignalFieldProps,
+  type SignalFieldPoint,
+} from "./EdgeSignalField";
+
+export {
+  CorrelationConstellation,
+  type CorrelationConstellationProps,
+} from "./CorrelationConstellation";
+
+export {
   CorrelationHeatmap,
   type CorrelationHeatmapProps,
 } from "./CorrelationHeatmap";

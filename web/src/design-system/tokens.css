@@ -1,37 +1,48 @@
 /* ==========================================================================
-   TugDaddyBets v2.0 — "Obsidian Telemetry" Design System Tokens
-   Deep volcanic surfaces, hairline luminance borders, dynamic 5-league
-   palettes, inline SVG film grain, and GPU-safe motion safeguards.
+   TugDaddyIntel v2.0 — Direction B: "Editorial Sportsbook Magazine"
+   Restrained Obsidian Shell · Warm Alabaster Notched Action Slips ·
+   Jet-Black Embedded Telemetry Viewports · 124-Team Editorial Palette ·
+   GPU Scroll-Linked Depth & Ambient Team Aura
    ========================================================================== */
 
 :root {
-  /* Core Obsidian Surfaces */
-  --bg-canvas: #06080D;
-  --bg-surface: #0D1119;
-  --bg-elevated: #151B28;
-  --bg-inset: #090C13;
-  --bg-glass: rgba(13, 17, 25, 0.80);
-  --bg-glass-elevated: rgba(21, 27, 40, 0.86);
+  /* Restrained Obsidian Editorial Shell (Neutral so Team Stubs shine) */
+  --bg-canvas: #090A0D;
+  --bg-surface: #111319;
+  --bg-elevated: #171A23;
+  --bg-inset: #07080B;
+  --bg-viewport: #06070A;
+  --bg-glass: rgba(13, 15, 20, 0.86);
+  --bg-glass-elevated: rgba(20, 23, 31, 0.90);
 
-  /* Hairline Borders & Specular Highlights */
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-subtle: rgba(255, 255, 255, 0.045);
-  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* Editorial Physical Ticket Paper Tokens (Direction B Signature) */
+  --ticket-paper: #F4F1EA;
+  --ticket-paper-inset: #EAE5D9;
+  --ticket-paper-card: #FFFFFF;
+  --ticket-ink: #0C0C10;
+  --ticket-ink-soft: #43403A;
+  --ticket-ink-muted: #6C675E;
+  --ticket-border: rgba(12, 12, 16, 0.16);
 
-  /* Typography Ink Hierarchy */
-  --text-primary: #F3F5F8;
-  --text-secondary: #9AA4B2;
-  --text-muted: #647084;
+  /* Hairline Borders & Editorial Rules */
+  --border-hairline: rgba(244, 241, 234, 0.10);
+  --border-strong: rgba(244, 241, 234, 0.22);
+  --border-subtle: rgba(244, 241, 234, 0.055);
+  --specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.055);
 
-  /* Semantic Telemetry Signals */
+  /* Typography Ink Hierarchy (Bone-White on Restrained Obsidian) */
+  --text-primary: #F5F2EB;
+  --text-secondary: #B0B5C0;
+  --text-muted: #767D8C;
+
+  /* Semantic Quant Signals (Strict Emerald +EV / Crimson -EV) */
   --signal-positive: #10B981;
   --signal-negative: #F43F5E;
   --signal-warning: #F59E0B;
   --signal-info: #38BDF8;
   --signal-neutral: #94A3B8;
 
-  /* Weather Script Risk Palette */
+  /* Weather Script Risk Palette (Outdoor Venues Only) */
   --weather-dome: #38BDF8;
   --weather-clean: #10B981;
   --weather-moderate: #F59E0B;
@@ -42,29 +53,35 @@
   --accent-secondary: #6366F1;
   --accent-primary-rgb: 234, 179, 8;
   --accent-secondary-rgb: 99, 102, 241;
-  --accent-soft: rgba(234, 179, 8, 0.11);
+  --accent-ink: #0A0B0E;
+  --accent-soft: rgba(234, 179, 8, 0.12);
   --accent-glow: rgba(234, 179, 8, 0.18);
-  --accent-border: rgba(234, 179, 8, 0.34);
+  --accent-border: rgba(234, 179, 8, 0.40);
 
-  /* Typography Font Stacks (bound to next/font vars when present) */
-  --font-display-stack: var(--font-display, "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif);
-  --font-sans-stack: var(--font-sans, "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
-  --font-mono-stack: var(--font-mono, "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+  /* Scroll-Reactive Ambient Team Aura (defaults to active league RGB) */
+  --aura-team-rgb: var(--accent-primary-rgb);
+  --aura-secondary-rgb: var(--accent-secondary-rgb);
 
-  /* Elevation & Geometry */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
-  --shadow-obsidian: 0 14px 36px -14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  --shadow-elevated: 0 22px 54px -16px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  /* Typography Font Stacks */
+  --font-display-stack: var(--font-display, "Barlow Condensed", "DIN Condensed", "Arial Narrow", system-ui, sans-serif);
+  --font-sans-stack: var(--font-sans, "Space Grotesk", system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-mono-stack: var(--font-mono, "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
+
+  /* Sculptural Editorial Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --shadow-obsidian: 0 14px 36px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --shadow-elevated: 0 22px 54px -16px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --shadow-ticket: 0 20px 44px -18px rgba(0, 0, 0, 0.82), 4px 4px 0 rgba(0, 0, 0, 0.42);
   --ease-telemetry: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: dark;
 }
 
 /* ==========================================================================
-   Dynamic 5-League Palette Overrides
+   Dynamic 5-League Palette Overrides (Pinpoint Accents on Neutral Shell)
    ========================================================================== */
 
 [data-sport="all"] {
@@ -72,9 +89,10 @@
   --accent-secondary: #6366F1;
   --accent-primary-rgb: 234, 179, 8;
   --accent-secondary-rgb: 99, 102, 241;
-  --accent-soft: rgba(234, 179, 8, 0.11);
+  --accent-ink: #0A0B0E;
+  --accent-soft: rgba(234, 179, 8, 0.12);
   --accent-glow: rgba(234, 179, 8, 0.18);
-  --accent-border: rgba(234, 179, 8, 0.34);
+  --accent-border: rgba(234, 179, 8, 0.40);
 }
 
 [data-sport="nfl"] {
@@ -82,9 +100,10 @@
   --accent-secondary: #F59E0B;
   --accent-primary-rgb: 16, 185, 129;
   --accent-secondary-rgb: 245, 158, 11;
-  --accent-soft: rgba(16, 185, 129, 0.11);
+  --accent-ink: #04130D;
+  --accent-soft: rgba(16, 185, 129, 0.12);
   --accent-glow: rgba(16, 185, 129, 0.18);
-  --accent-border: rgba(16, 185, 129, 0.34);
+  --accent-border: rgba(16, 185, 129, 0.40);
 }
 
 [data-sport="nba"] {
@@ -92,9 +111,10 @@
   --accent-secondary: #EF4444;
   --accent-primary-rgb: 249, 115, 22;
   --accent-secondary-rgb: 239, 68, 68;
-  --accent-soft: rgba(249, 115, 22, 0.11);
+  --accent-ink: #140802;
+  --accent-soft: rgba(249, 115, 22, 0.12);
   --accent-glow: rgba(249, 115, 22, 0.18);
-  --accent-border: rgba(249, 115, 22, 0.34);
+  --accent-border: rgba(249, 115, 22, 0.40);
 }
 
 [data-sport="mlb"] {
@@ -102,9 +122,10 @@
   --accent-secondary: #E11D48;
   --accent-primary-rgb: 59, 130, 246;
   --accent-secondary-rgb: 225, 29, 72;
-  --accent-soft: rgba(59, 130, 246, 0.11);
-  --accent-glow: rgba(59, 130, 246, 0.18);
-  --accent-border: rgba(59, 130, 246, 0.34);
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-glow: rgba(59, 130, 246, 0.20);
+  --accent-border: rgba(59, 130, 246, 0.42);
 }
 
 [data-sport="nhl"] {
@@ -112,13 +133,14 @@
   --accent-secondary: #8B5CF6;
   --accent-primary-rgb: 6, 182, 212;
   --accent-secondary-rgb: 139, 92, 246;
-  --accent-soft: rgba(6, 182, 212, 0.11);
+  --accent-ink: #041418;
+  --accent-soft: rgba(6, 182, 212, 0.12);
   --accent-glow: rgba(6, 182, 212, 0.18);
-  --accent-border: rgba(6, 182, 212, 0.34);
+  --accent-border: rgba(6, 182, 212, 0.40);
 }
 
 /* ==========================================================================
-   Base & Atmospheric Utilities (No Cliché Grids / Particle Meshes)
+   Base Canvas, Print Grain & Scroll-Reactive Team Aura
    ========================================================================== */
 
 .obsidian-canvas {
@@ -129,7 +151,7 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle inline SVG noise/grain overlay for tactile volcanic depth */
+/* Subtle editorial paper/film grain overlay */
 .obsidian-grain {
   position: relative;
 }
@@ -140,30 +162,30 @@
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  opacity: 0.032;
+  opacity: 0.028;
   mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='tdbNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23tdbNoise)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='tdiGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23tdiGrain)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
   z-index: 0;
 }
 
-/* Ambient radial bloom anchored to the active league palette */
+/* Restrained editorial bloom that smoothly inherits centered card team aura (8-12%) */
 .obsidian-bloom {
   background-image:
     radial-gradient(
-      900px 460px at 12% -8%,
-      rgba(var(--accent-primary-rgb), 0.105),
+      820px 440px at 14% 6%,
+      rgba(var(--aura-team-rgb), 0.11),
       transparent 62%
     ),
     radial-gradient(
-      760px 420px at 92% 4%,
-      rgba(var(--accent-secondary-rgb), 0.075),
+      700px 420px at 88% 82%,
+      rgba(var(--aura-secondary-rgb), 0.085),
       transparent 64%
     );
-  transition: background-image 420ms var(--ease-telemetry);
+  transition: background-image 650ms var(--ease-telemetry);
 }
 
-/* Layered Obsidian Panel Surfaces */
+/* Layered Editorial Surfaces (Sharp Print-Inspired Geometry) */
 .telemetry-surface {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -172,7 +194,7 @@
 
 .telemetry-elevated {
   background-color: var(--bg-elevated);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-elevated);
 }
 
@@ -180,8 +202,8 @@
   background-color: var(--bg-glass);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-obsidian);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .telemetry-inset {
@@ -190,12 +212,109 @@
 }
 
 /* ==========================================================================
-   Typography Utilities
+   Direction B: Sculptural Notched Physical Ticket Slips
+   ========================================================================== */
+
+.ticket-slip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--ticket-paper);
+  color: var(--ticket-ink);
+  border: 1.5px solid rgba(12, 12, 16, 0.85);
+  box-shadow: var(--shadow-ticket);
+}
+
+.ticket-perforation {
+  position: relative;
+  height: 2px;
+  margin: 0 -16px;
+  border-top: 2px dashed rgba(12, 12, 16, 0.24);
+}
+
+.ticket-notch-l,
+.ticket-notch-r {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background-color: var(--bg-canvas);
+  border: 1.5px solid rgba(12, 12, 16, 0.72);
+  transform: translateY(-50%);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.ticket-notch-l {
+  left: -11px;
+}
+
+.ticket-notch-r {
+  right: -11px;
+}
+
+.ticket-viewport {
+  background-color: var(--bg-viewport);
+  color: #F2F4F8;
+  border: 1.5px solid #0C0C10;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   GPU Scroll-Driven Depth Progression (Progressive CSS view() + Motion)
+   ========================================================================== */
+
+@keyframes tdiScrollDepth {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.955);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.82;
+    transform: scale(0.96);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .scroll-depth-css {
+    animation: tdiScrollDepth linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+    will-change: transform, opacity;
+  }
+}
+
+/* Living SVG blueprint pulse */
+@keyframes radarSweepSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.blueprint-radar-sweep {
+  transform-origin: 600px 410px;
+  animation: radarSweepSlow 32s linear infinite;
+}
+
+/* ==========================================================================
+   Typography Utilities (Barlow Condensed + Space Grotesk + JetBrains Mono)
    ========================================================================== */
 
 .font-display {
   font-family: var(--font-display-stack);
-  letter-spacing: -0.025em;
+  letter-spacing: 0.01em;
 }
 
 .font-sans {
@@ -219,8 +338,8 @@
 .telemetry-kicker {
   font-family: var(--font-mono-stack);
   font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.11em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -236,7 +355,7 @@
 
 .telemetry-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .telemetry-scrollbar::-webkit-scrollbar {
@@ -249,12 +368,20 @@
 }
 
 .telemetry-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
 }
 
 .telemetry-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.26);
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
 }
 
 /* ==========================================================================
@@ -269,5 +396,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .scroll-depth-css {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

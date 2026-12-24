@@ -168,17 +168,17 @@ export function EquityCurveChart({
 
       <div
         ref={ref}
-        className="w-full"
+        className="w-full overflow-hidden"
         onMouseLeave={() => setHoverIdx(null)}
       >
         {geometry ? (
           <svg
-            width={width}
+            width="100%"
             height={height}
             viewBox={`0 0 ${width} ${height}`}
             role="img"
             aria-label="Cumulative bankroll and profit curve"
-            className="block overflow-visible"
+            className="block w-full max-w-full overflow-visible"
           >
             <defs>
               <linearGradient
@@ -271,38 +271,51 @@ export function EquityCurveChart({
                 </g>
               )}
 
-              {equityCurve.map((pt, idx) => {
-                const stride = Math.max(1, Math.ceil(equityCurve.length / 5));
-                const showTick =
-                  idx % stride === 0 || idx === equityCurve.length - 1;
-                const hitW = innerW / Math.max(equityCurve.length, 1);
+              {(() => {
+                const nPts = equityCurve.length;
+                const desired = width < 460 ? 4 : 5;
+                const tickSet = new Set<number>();
+                if (nPts <= desired) {
+                  for (let i = 0; i < nPts; i += 1) tickSet.add(i);
+                } else {
+                  for (let k = 0; k < desired; k += 1) {
+                    tickSet.add(Math.round((k * (nPts - 1)) / (desired - 1)));
+                  }
+                }
 
-                return (
-                  <g key={`${pt.date_label}-${idx}`}>
-                    {showTick && (
-                      <text
-                        x={geometry.xScale(idx)}
-                        y={innerH + 17}
-                        textAnchor="middle"
-                        fontSize={9.5}
-                        fill="#647084"
-                        className="font-mono"
-                      >
-                        {pt.date_label}
-                      </text>
-                    )}
-                    <rect
-                      x={geometry.xScale(idx) - hitW / 2}
-                      y={0}
-                      width={hitW}
-                      height={innerH}
-                      fill="transparent"
-                      className="cursor-crosshair"
-                      onMouseEnter={() => setHoverIdx(idx)}
-                    />
-                  </g>
-                );
-              })}
+                return equityCurve.map((pt, idx) => {
+                  const showTick = tickSet.has(idx);
+                  const hitW = innerW / Math.max(nPts, 1);
+                  const isFirst = idx === 0;
+                  const isLast = idx === nPts - 1;
+
+                  return (
+                    <g key={`${pt.date_label}-${idx}`}>
+                      {showTick && (
+                        <text
+                          x={geometry.xScale(idx)}
+                          y={innerH + 17}
+                          textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
+                          fontSize={9.5}
+                          fill="#647084"
+                          className="font-mono tabular-nums"
+                        >
+                          {pt.date_label}
+                        </text>
+                      )}
+                      <rect
+                        x={geometry.xScale(idx) - hitW / 2}
+                        y={0}
+                        width={hitW}
+                        height={innerH}
+                        fill="transparent"
+                        className="cursor-crosshair"
+                        onMouseEnter={() => setHoverIdx(idx)}
+                      />
+                    </g>
+                  );
+                });
+              })()}
             </Group>
           </svg>
         ) : (
@@ -438,16 +451,16 @@ export function CLVDistributionChart({
 
       <div
         ref={ref}
-        className="w-full"
+        className="w-full overflow-hidden"
         onMouseLeave={() => setHoveredIdx(null)}
       >
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label="Closing line value distribution histogram"
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <Group left={margin.left} top={margin.top}>
             {yScale.ticks(4).map((t) => (
@@ -608,16 +621,16 @@ export function BrierCalibrationChart({
 
       <div
         ref={ref}
-        className="w-full"
+        className="w-full overflow-hidden"
         onMouseLeave={() => setHoveredBin(null)}
       >
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label="Brier reliability calibration scatter plot with 45 degree perfect calibration diagonal"
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <Group left={margin.left} top={margin.top}>
             {[0, 0.25, 0.5, 0.75, 1].map((t) => (
@@ -670,16 +683,30 @@ export function BrierCalibrationChart({
               strokeWidth={1.4}
               strokeDasharray="5 4"
             />
-            <text
-              x={innerW - 6}
-              y={14}
-              textAnchor="end"
-              fontSize={9}
-              fill="#9AA4B2"
-              className="font-mono"
-            >
-              PERFECT 45°
-            </text>
+            <g className="pointer-events-none">
+              <rect
+                x={Math.max(4, innerW - 76)}
+                y={18}
+                width={72}
+                height={15}
+                rx={3}
+                fill="#090A0D"
+                fillOpacity={0.9}
+                stroke="rgba(243,245,248,0.18)"
+                strokeWidth={0.75}
+              />
+              <text
+                x={Math.max(4, innerW - 76) + 36}
+                y={28.5}
+                textAnchor="middle"
+                fontSize={8.5}
+                fontWeight={600}
+                fill="#CBD5E1"
+                className="font-mono"
+              >
+                PERFECT 45°
+              </text>
+            </g>
 
             {/* Reliability Polyline */}
             {reliabilityPath && (
@@ -772,9 +799,15 @@ export function AtomicDistributionHistogram({
   const [hoveredBucket, setHoveredBucket] =
     useState<AtomicDistributionBucket | null>(null);
 
-  const height = 226;
-  const margin = { top: 22, right: 14, bottom: 34, left: 42 };
-  const innerW = Math.max(180, width - margin.left - margin.right);
+  const isCompactX = width < 520;
+  const height = isCompactX ? 252 : 226;
+  const margin = {
+    top: 22,
+    right: 14,
+    bottom: isCompactX ? 58 : 34,
+    left: isCompactX ? 38 : 42,
+  };
+  const innerW = Math.max(160, width - margin.left - margin.right);
   const innerH = height - margin.top - margin.bottom;
 
   const buckets = distribution.buckets;
@@ -889,7 +922,7 @@ export function AtomicDistributionHistogram({
       {/* Histogram Canvas */}
       <div
         ref={ref}
-        className="w-full"
+        className="w-full overflow-hidden"
         onMouseLeave={() => setHoveredBucket(null)}
       >
         {buckets.length === 0 ? (
@@ -898,12 +931,12 @@ export function AtomicDistributionHistogram({
           </div>
         ) : (
         <svg
-          width={width}
+          width="100%"
           height={height}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label="Exact 2 to the M atomic slate payoff distribution histogram"
-          className="block overflow-visible"
+          className="block w-full max-w-full overflow-visible"
         >
           <Group left={margin.left} top={margin.top}>
             {yScale.ticks(4).map((t) => (
@@ -961,7 +994,7 @@ export function AtomicDistributionHistogram({
                       x={x + bw / 2}
                       y={yTop - 6}
                       textAnchor="middle"
-                      fontSize={9.5}
+                      fontSize={isCompactX ? 8.5 : 9.5}
                       fontWeight={600}
                       fill={isHov ? "#F3F5F8" : "#CBD5E1"}
                       className="font-mono tabular-nums"
@@ -969,16 +1002,28 @@ export function AtomicDistributionHistogram({
                       {bucket.prob_pct.toFixed(1)}%
                     </text>
                   )}
-                  <text
-                    x={x + bw / 2}
-                    y={innerH + 17}
-                    textAnchor="middle"
-                    fontSize={width < 460 ? 8.5 : 9.5}
-                    fill="#9AA4B2"
-                    className="font-mono tabular-nums"
-                  >
-                    {bucket.label}
-                  </text>
+                  {isCompactX ? (
+                    <text
+                      transform={`translate(${x + bw / 2 + 2}, ${innerH + 10}) rotate(-38)`}
+                      textAnchor="end"
+                      fontSize={9}
+                      fill="#9AA4B2"
+                      className="font-mono tabular-nums"
+                    >
+                      {bucket.label}
+                    </text>
+                  ) : (
+                    <text
+                      x={x + bw / 2}
+                      y={innerH + 17}
+                      textAnchor="middle"
+                      fontSize={9.5}
+                      fill="#9AA4B2"
+                      className="font-mono tabular-nums"
+                    >
+                      {bucket.label}
+                    </text>
+                  )}
                 </g>
               );
             })}
